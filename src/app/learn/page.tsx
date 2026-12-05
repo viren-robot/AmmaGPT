@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { auth } from "@/auth";
 import LearnApp from "@/components/LearnApp";
 import { authEnabled } from "@/lib/auth-config";
+import { getAccess } from "@/lib/billing";
 
 async function SignedInApp() {
   if (!authEnabled) redirect("/?setup=1");
@@ -11,7 +12,8 @@ async function SignedInApp() {
   const session = await auth();
   const u = session?.user;
   if (!u?.id) redirect("/sign-in?callbackUrl=/learn");
-  return <LearnApp user={{ id: u.id, name: u.name ?? "", email: u.email ?? null, image: u.image ?? null }} />;
+  const access = await getAccess(u.id);
+  return <LearnApp user={{ id: u.id, name: u.name ?? "", email: u.email ?? null, image: u.image ?? null }} access={access} />;
 }
 
 export default function LearnPage() {

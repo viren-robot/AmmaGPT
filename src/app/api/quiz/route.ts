@@ -1,8 +1,9 @@
 import { generateText, Output } from "ai";
 import { z } from "zod";
-import { auth } from "@/auth";
-import { authEnabled } from "@/lib/auth-config";
-import { MODEL, NOTE_BODY_MAX, buildInstructions, emptyProgress, friendlyError, profileSchema, progressSchema } from "@/lib/profile";
+import { paywall } from "@/lib/billing";
+import { MODEL } from "@/lib/model";
+import { requireUser } from "@/lib/session";
+import { NOTE_BODY_MAX, buildInstructions, emptyProgress, friendlyError, profileSchema, progressSchema } from "@/lib/profile";
 
 export const maxDuration = 60;
 
@@ -27,9 +28,10 @@ const quizSchema = z.object({
 });
 
 export async function POST(req: Request) {
-  if (!authEnabled) return Response.json({ error: "Sign-in is not set up yet" }, { status: 503 });
-  const session = await auth();
-  if (!session?.user?.id) return Response.json({ error: "Please sign in" }, { status: 401 });
+  const u = await requireUser();
+  if ("error" in u) return u.error;
+  const blocked = await paywall(u.uid);
+  if (blocked) return blocked;
 
   const parsed = bodySchema.safeParse(await req.json());
   if (!parsed.success) return Response.json({ error: "Invalid request" }, { status: 400 });

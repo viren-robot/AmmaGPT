@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import { Paywall, TrialBanner, useBilling } from "@/components/Billing";
 import Chat from "@/components/Chat";
 import Flashcards from "@/components/Flashcards";
 import Notes from "@/components/Notes";
@@ -8,6 +9,7 @@ import ProfileForm from "@/components/Onboarding";
 import Quiz from "@/components/Quiz";
 import Settings from "@/components/Settings";
 import type { Seed } from "@/lib/api";
+import type { Access } from "@/lib/billing";
 import type { Note } from "@/lib/profile";
 import { useLearner } from "@/lib/store";
 import UserMenu from "./UserMenu";
@@ -24,8 +26,10 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 
-export default function LearnApp({ user }: { user: SessionUser }) {
+export default function LearnApp({ user, access }: { user: SessionUser; access: Access }) {
   const learner = useLearner(user.id);
+  const billing = useBilling(access, user);
+  const locked = billing.access.enabled && billing.access.state === "expired";
   const { ready, profile, progress, notes, setProfile, addTopic, addQuiz } = learner;
   const [tab, setTab] = useState<Tab>("learn");
   // Re-keying the chat starts a fresh conversation, optionally with a prompt (e.g. about a note).
@@ -67,10 +71,12 @@ export default function LearnApp({ user }: { user: SessionUser }) {
           <UserMenu user={user} />
         </div>
       </header>
+      <TrialBanner billing={billing} />
 
       <main className="min-h-0 flex-1 overflow-y-auto">
         {/* Chat stays mounted so the conversation survives tab switches. */}
-        <div className={tab === "learn" ? "h-full" : "hidden"}>
+        {locked && (tab === "learn" || tab === "quiz" || tab === "cards") && <Paywall billing={billing} />}
+        <div className={tab === "learn" && !locked ? "h-full" : "hidden"}>
           <Chat key={chat.key} profile={profile} progress={progress} notes={notes} initialPrompt={chat.prompt} onTopic={addTopic} />
         </div>
         {tab === "notes" && (
@@ -97,7 +103,7 @@ export default function LearnApp({ user }: { user: SessionUser }) {
             }}
           />
         )}
-        {tab === "quiz" && (
+        {tab === "quiz" && !locked && (
           <Quiz
             key={quizSeed?.key ?? 0}
             seed={quizSeed}
@@ -109,10 +115,11 @@ export default function LearnApp({ user }: { user: SessionUser }) {
             }}
           />
         )}
-        {tab === "cards" && <Flashcards key={cardSeed?.key ?? 0} seed={cardSeed} profile={profile} progress={progress} onTopic={addTopic} />}
+        {tab === "cards" && !locked && <Flashcards key={cardSeed?.key ?? 0} seed={cardSeed} profile={profile} progress={progress} onTopic={addTopic} />}
         {tab === "settings" && (
           <Settings
             user={user}
+            billing={billing}
             profile={profile}
             progress={progress}
             notes={notes}

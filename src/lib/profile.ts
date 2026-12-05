@@ -148,13 +148,14 @@ export function buildInstructions(p: Profile, prog: Progress, notes: Note[] = []
   return `${AMMA_PERSONA}\n\n<learner_profile>\n${learnerContext(p, prog)}\n</learner_profile>${notesBlock}${extra ? `\n\n${extra}` : ""}`;
 }
 
-export const MODEL = process.env.AMMAGPT_MODEL || "anthropic/claude-sonnet-5.5";
-
 /** A safe, helpful message for the browser (never leaks server details). */
 export function friendlyError(error: unknown): string {
   const name = error instanceof Error ? error.name : "";
   console.error(error);
   if (name.includes("GatewayAuthentication"))
-    return "Amma can't reach the AI yet: the server needs an AI_GATEWAY_API_KEY. See the README.";
+    return "Amma can't reach the AI yet: the server needs an AI key. See the README.";
+  const status = (error as { statusCode?: number })?.statusCode;
+  if (status === 401 || status === 403) return "Amma can't reach the AI yet: the server's AI key isn't working.";
+  if (status === 429) return "Amma is getting a lot of questions right now. Please try again in a minute.";
   return "Amma had trouble answering just now. Please try again.";
 }

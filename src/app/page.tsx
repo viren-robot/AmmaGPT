@@ -3,6 +3,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { cache, Suspense } from "react";
 import { authEnabled } from "@/lib/auth-config";
+import { billingEnabled } from "@/lib/billing";
 
 // The page is prerendered; only the sign-in-aware buttons are rendered per request.
 const isSignedIn = cache(async () => {
@@ -11,7 +12,8 @@ const isSignedIn = cache(async () => {
   return Boolean((await auth())?.user);
 });
 
-const START = { href: authEnabled ? "/sign-in" : "#get-started", label: "Start learning — it's free" };
+const START = { href: authEnabled ? "/sign-in" : "#get-started", label: billingEnabled ? "Try it free for a day" : "Start learning — it's free" };
+const PRICING = "1 day free, then ₹99/month. Cancel anytime.";
 const CONTINUE = { href: "/learn", label: "Continue learning →" };
 
 async function HeaderLinks() {
@@ -120,7 +122,9 @@ export default function Home({ searchParams }: PageProps<"/">) {
               See how it adapts
             </a>
           </div>
-          <p className="mt-4 text-sm text-muted">Works in English, Hindi, Tamil, Telugu and many more.</p>
+          <p className="mt-4 text-sm text-muted">
+            {billingEnabled && <><b className="text-ink">{PRICING}</b> · </>}Works in English, Hindi, Tamil, Telugu and many more.
+          </p>
         </div>
 
         <div className="relative">
@@ -201,6 +205,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
         <p className="mx-auto mt-3 max-w-xl text-muted">
           Sign in with Google, tell Amma a little about yourself, and start learning in under a minute. Your profile stays private to you.
         </p>
+        {billingEnabled && <p className="mt-2 font-semibold text-terracotta">{PRICING}</p>}
         {authEnabled ? (
           <Suspense fallback={<Link href={START.href} className={CLOSE_BTN}>{START.label}</Link>}>
             <PrimaryButton className={CLOSE_BTN} />

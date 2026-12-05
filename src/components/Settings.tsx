@@ -1,11 +1,13 @@
 "use client";
 import { signOutAction } from "@/app/actions";
 import type { Note, Profile, Progress } from "@/lib/profile";
+import { type Billing, SubscriptionCard } from "./Billing";
 import type { SessionUser } from "./LearnApp";
 import ProfileForm from "./Onboarding";
 
 type Props = {
   user: SessionUser;
+  billing: Billing;
   profile: Profile;
   progress: Progress;
   notes: Note[];
@@ -14,7 +16,7 @@ type Props = {
   onEraseAll: () => void;
 };
 
-export default function Settings({ user, profile, progress, notes, onSave, onResetProgress, onEraseAll }: Props) {
+export default function Settings({ user, billing, profile, progress, notes, onSave, onResetProgress, onEraseAll }: Props) {
   const download = () => {
     const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), profile, progress, notes }, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
@@ -45,6 +47,8 @@ export default function Settings({ user, profile, progress, notes, onSave, onRes
           <button className="rounded-xl border border-line px-4 py-2 text-sm font-semibold hover:border-terracotta">Sign out</button>
         </form>
       </section>
+
+      <SubscriptionCard billing={billing} />
 
       <p className="text-sm text-muted">Amma uses everything below to tailor lessons, quizzes and flashcards to you.</p>
       <ProfileForm initial={profile} mode="settings" onDone={onSave} />
