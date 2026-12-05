@@ -1,4 +1,5 @@
 "use client";
+import { UserButton, useUser } from "@clerk/nextjs";
 import { useState } from "react";
 import Chat from "@/components/Chat";
 import Flashcards from "@/components/Flashcards";
@@ -15,16 +16,18 @@ const TABS = [
 type Tab = (typeof TABS)[number]["id"];
 
 export default function Home() {
-  const { ready, profile, progress, setProfile, addTopic, addQuiz, reset } = useLearner();
+  const { user, isLoaded } = useUser();
+  const { ready, profile, progress, setProfile, addTopic, addQuiz, reset } = useLearner(user?.id);
   const [tab, setTab] = useState<Tab>("learn");
   const [editing, setEditing] = useState(false);
   const [chatKey, setChatKey] = useState(0);
 
-  if (!ready) return null;
+  if (!isLoaded || !ready) return null;
   if (!profile || editing)
     return (
       <Onboarding
         initial={profile}
+        suggestedName={user?.firstName ?? user?.username ?? ""}
         onCancel={profile ? () => setEditing(false) : undefined}
         onDone={(p) => {
           setProfile(p);
@@ -58,6 +61,7 @@ export default function Home() {
               ＋ New
             </button>
           )}
+          <UserButton />
         </div>
       </header>
 
@@ -135,7 +139,7 @@ export default function Home() {
             </section>
 
             <p className="text-center text-xs text-muted">
-              Amma uses your profile and this history to tailor every answer. It&apos;s stored only in this browser.{" "}
+              Amma uses your profile and this history to tailor every answer. It&apos;s saved for your account in this browser.{" "}
               <button
                 className="underline"
                 onClick={() => {

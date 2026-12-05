@@ -4,9 +4,17 @@ import { LEVELS, PACES, STYLES, type Profile } from "@/lib/profile";
 
 const INTEREST_IDEAS = ["Cricket", "Cooking", "Music", "Space", "Movies", "Gaming", "Animals", "Art", "Football", "Cars", "History", "Coding"];
 
-export default function Onboarding({ initial, onDone, onCancel }: { initial?: Profile | null; onDone: (p: Profile) => void; onCancel?: () => void }) {
+export default function Onboarding({
+  initial,
+  suggestedName = "",
+  onDone,
+  onCancel,
+}: {
+  initial?: Profile | null;
+  suggestedName?: string;
+  onDone: (p: Profile) => void; onCancel?: () => void }) {
   const [p, setP] = useState<Profile>(
-    initial ?? { name: "", age: "", level: "Beginner", style: "Stories & analogies", pace: "Steady", language: "English", interests: [], goals: "", struggles: "" },
+    initial ?? { name: suggestedName, age: "", level: "Beginner", style: "Stories & analogies", pace: "Steady", language: "English", interests: [], goals: "", struggles: "" },
   );
   const [custom, setCustom] = useState("");
   const set = <K extends keyof Profile>(k: K, v: Profile[K]) => setP((x) => ({ ...x, [k]: v }));
@@ -103,7 +111,7 @@ export default function Onboarding({ initial, onDone, onCancel }: { initial?: Pr
             {initial ? "Save" : "Start learning →"}
           </button>
         </div>
-        <p className="text-center text-xs text-muted">Your profile stays in this browser only.</p>
+        <p className="text-center text-xs text-muted">Your profile is saved to your account in this browser.</p>
       </form>
     </div>
   );

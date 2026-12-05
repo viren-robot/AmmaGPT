@@ -1,3 +1,4 @@
+import { auth } from "@clerk/nextjs/server";
 import {
   convertToModelMessages,
   createUIMessageStreamResponse,
@@ -17,6 +18,8 @@ const bodySchema = z.object({
 });
 
 export async function POST(req: Request) {
+  const { userId } = await auth();
+  if (!userId) return Response.json({ error: "Please sign in" }, { status: 401 });
   const parsed = bodySchema.safeParse(await req.json());
   if (!parsed.success) return Response.json({ error: "Invalid request" }, { status: 400 });
   const { messages, profile, progress } = parsed.data;

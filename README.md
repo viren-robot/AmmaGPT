@@ -7,31 +7,56 @@
 - **Learn**: chat with Amma about any subject. Answers match your level, pace and learning style, use your interests for examples (cricket, cooking, space…), and come in your chosen language.
 - **Quiz**: quizzes on any topic, pitched at your level, with kind explanations for every answer.
 - **Flashcards**: flip cards with memory hooks drawn from what you love.
+- **Sign in**: every learner has their own account (email or Google, via Clerk), so a family can share one device and each person keeps their own profile and progress.
 - **My progress**: topics studied, quiz history and average score. Amma reads this history, so she spends more time on what you find hard and builds on what you know.
 
 ### How it personalises
 
-On first launch you fill in a short profile: name, age or stage, level, learning style, pace, interests, goals, what you find hard, and language. Every request sends that profile plus your learning history to the server. There it becomes the tutor's instructions (see `src/lib/profile.ts`). Profile and progress are stored **only in your browser** (`localStorage`). There are no accounts and no database.
+On first launch you fill in a short profile: name, age or stage, level, learning style, pace, interests, goals, what you find hard, and language. Every request sends that profile plus your learning history to the server. There it becomes the tutor's instructions (see `src/lib/profile.ts`). Profile and progress are stored in your browser (`localStorage`) under your account ID. Sign-in protects every page and API route, so only signed-in users can use the AI.
 
-## Run it
+## Run it locally
 
 ```bash
 npm install
-cp .env.example .env.local   # then add your AI Gateway key
+npx clerk@latest init --accountless   # temporary sign-in keys, no account needed
+```
+
+Add `AI_GATEWAY_API_KEY=...` to `.env.local` (see `.env.example`), then:
+
+```bash
 npm run dev
 ```
 
 Open http://localhost:3000.
 
+## Deploy to Vercel
+
+1. **Import the repo**: in the Vercel dashboard, choose **Add New → Project**, pick `AmmaGPT` from GitHub, and click **Deploy**. Every push to `main` then redeploys automatically, and other branches get preview URLs.
+2. **Add sign-in**: in the project, open **Integrations → Browse Marketplace → Clerk → Install**, and connect it to the AmmaGPT project. This creates the Clerk app and adds `CLERK_SECRET_KEY` and `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` for you. Also add `NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in` and `NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up` under **Settings → Environment Variables**.
+3. **AI**: nothing to set. On Vercel the AI Gateway authenticates with the project's OIDC token. Make sure AI Gateway is enabled for your team (dashboard → **AI Gateway**).
+4. **Redeploy** (Deployments → ⋯ → Redeploy) so the new variables take effect.
+5. In the Clerk dashboard, rename the application to "AmmaGPT" and choose sign-in methods (email, Google…). For a custom domain, follow Clerk's production checklist.
+
+Prefer the terminal?
+
+```bash
+npm i -g vercel
+vercel link
+vercel integration add clerk
+vercel --prod
+```
+
 AmmaGPT calls models through the [Vercel AI Gateway](https://vercel.com/ai-gateway). Create a key in the Vercel dashboard (AI Gateway → API Keys) and set `AI_GATEWAY_API_KEY`. When deployed on Vercel, the project's OIDC token authenticates automatically. To choose another model, set `AMMAGPT_MODEL` (default `anthropic/claude-sonnet-5.5`).
 
 ## Stack
 
-Next.js 16 (App Router) · AI SDK 7 (`streamText`, structured output with `Output.object`) · Tailwind CSS 4 · Zod
+Next.js 16 (App Router) · Clerk · AI SDK 7 (`streamText`, structured output with `Output.object`) · Tailwind CSS 4 · Zod
 
 ```
 src/lib/profile.ts        learner profile schema, persona, personalised context
-src/lib/store.ts          browser-only profile & progress store
+src/lib/store.ts          per-account profile & progress store (browser)
+src/proxy.ts              requires sign-in for every page
+src/app/sign-in, sign-up  Clerk sign-in / sign-up pages
 src/app/api/chat          streaming tutor chat
 src/app/api/quiz          personalised quiz generation
 src/app/api/flashcards    personalised flashcard generation

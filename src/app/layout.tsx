@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ClerkProvider } from "@clerk/nextjs";
 import { Fraunces, Nunito_Sans } from "next/font/google";
 import "./globals.css";
 
@@ -13,7 +14,21 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${sans.variable} ${serif.variable} h-full antialiased`}>
-      <body className="min-h-full font-sans">{children}</body>
+      <body className="min-h-full font-sans">
+        <ClerkProvider
+          appearance={{
+            variables: {
+              colorPrimary: "#c4552d",
+              colorBackground: "#fffdf8",
+              colorForeground: "#2b211b",
+              borderRadius: "0.9rem",
+              fontFamily: "var(--font-sans)",
+            },
+          }}
+        >
+          {children}
+        </ClerkProvider>
+      </body>
     </html>
   );
 }

@@ -1,0 +1,20 @@
+export default function AuthShell({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="grid min-h-dvh md:grid-cols-2">
+      <section className="hidden flex-col justify-center gap-6 bg-terracotta p-12 text-white md:flex">
+        <div className="text-6xl">🪔</div>
+        <h1 className="font-serif text-5xl font-semibold leading-tight">Learning, made just for you.</h1>
+        <p className="max-w-md text-lg text-white/85">
+          AmmaGPT is a patient tutor who teaches the way a loving mother would, shaping every lesson, quiz and flashcard around who you are.
+        </p>
+      </section>
+      <section className="flex flex-col items-center justify-center gap-6 p-6">
+        <div className="flex items-center gap-2 md:hidden">
+          <span className="text-3xl">🪔</span>
+          <span className="font-serif text-2xl font-semibold">AmmaGPT</span>
+        </div>
+        {children}
+      </section>
+    </div>
+  );
+}

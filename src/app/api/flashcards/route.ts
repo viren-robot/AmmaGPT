@@ -1,3 +1,4 @@
+import { auth } from "@clerk/nextjs/server";
 import { generateText, Output } from "ai";
 import { z } from "zod";
 import { AMMA_PERSONA, MODEL, learnerContext, profileSchema, progressSchema, emptyProgress, friendlyError } from "@/lib/profile";
@@ -20,6 +21,8 @@ const cardsSchema = z.object({
 });
 
 export async function POST(req: Request) {
+  const { userId } = await auth();
+  if (!userId) return Response.json({ error: "Please sign in" }, { status: 401 });
   const parsed = bodySchema.safeParse(await req.json());
   if (!parsed.success) return Response.json({ error: "Invalid request" }, { status: 400 });
   const { topic, profile, progress } = parsed.data;
