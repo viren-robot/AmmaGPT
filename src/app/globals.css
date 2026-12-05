@@ -1,26 +1,50 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --cream: #fbf6ee;
+  --paper: #fffdf8;
+  --ink: #2b211b;
+  --muted: #7a6a5d;
+  --line: #eadfce;
+  --saffron: #e8890c;
+  --terracotta: #c4552d;
+  --leaf: #4f7a4a;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-cream: var(--cream);
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-saffron: var(--saffron);
+  --color-terracotta: var(--terracotta);
+  --color-leaf: var(--leaf);
+  --font-sans: var(--font-sans);
+  --font-serif: var(--font-serif);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--cream);
+  color: var(--ink);
 }
+
+.prose-amma p { margin: 0.5em 0; }
+.prose-amma ul { list-style: disc; padding-left: 1.25rem; margin: 0.5em 0; }
+.prose-amma ol { list-style: decimal; padding-left: 1.25rem; margin: 0.5em 0; }
+.prose-amma h1, .prose-amma h2, .prose-amma h3 { font-family: var(--font-serif); font-weight: 600; margin: 0.8em 0 0.3em; }
+.prose-amma h1 { font-size: 1.3em; } .prose-amma h2 { font-size: 1.15em; } .prose-amma h3 { font-size: 1.05em; }
+.prose-amma code { background: #f3e9da; border-radius: 4px; padding: 0.1em 0.35em; font-size: 0.9em; }
+.prose-amma pre { background: #2b211b; color: #fbf6ee; border-radius: 10px; padding: 0.9em; overflow-x: auto; margin: 0.6em 0; }
+.prose-amma pre code { background: none; padding: 0; color: inherit; }
+.prose-amma table { border-collapse: collapse; margin: 0.6em 0; font-size: 0.92em; }
+.prose-amma th, .prose-amma td { border: 1px solid var(--line); padding: 0.35em 0.6em; text-align: left; }
+.prose-amma th { background: #f6ecdd; }
+.prose-amma a { color: var(--terracotta); text-decoration: underline; }
+.prose-amma blockquote { border-left: 3px solid var(--saffron); padding-left: 0.8em; color: var(--muted); }
+
+.flip { perspective: 1200px; }
+.flip-inner { transition: transform 0.5s; transform-style: preserve-3d; }
+.flip.flipped .flip-inner { transform: rotateY(180deg); }
+.flip-face { backface-visibility: hidden; }
+.flip-back { transform: rotateY(180deg); }

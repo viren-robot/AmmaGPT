@@ -1,36 +1,39 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🪔 AmmaGPT
 
-## Getting Started
+**A learning tool where everything is made just for you.** AmmaGPT is a warm, patient AI tutor that teaches the way a loving mother would. It encourages you, never talks down to you, and shapes every lesson around who *you* are.
 
-First, run the development server:
+## What it does
+
+- **Learn**: chat with Amma about any subject. Answers match your level, pace and learning style, use your interests for examples (cricket, cooking, space…), and come in your chosen language.
+- **Quiz**: quizzes on any topic, pitched at your level, with kind explanations for every answer.
+- **Flashcards**: flip cards with memory hooks drawn from what you love.
+- **My progress**: topics studied, quiz history and average score. Amma reads this history, so she spends more time on what you find hard and builds on what you know.
+
+### How it personalises
+
+On first launch you fill in a short profile: name, age or stage, level, learning style, pace, interests, goals, what you find hard, and language. Every request sends that profile plus your learning history to the server. There it becomes the tutor's instructions (see `src/lib/profile.ts`). Profile and progress are stored **only in your browser** (`localStorage`). There are no accounts and no database.
+
+## Run it
 
 ```bash
+npm install
+cp .env.example .env.local   # then add your AI Gateway key
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+AmmaGPT calls models through the [Vercel AI Gateway](https://vercel.com/ai-gateway). Create a key in the Vercel dashboard (AI Gateway → API Keys) and set `AI_GATEWAY_API_KEY`. When deployed on Vercel, the project's OIDC token authenticates automatically. To choose another model, set `AMMAGPT_MODEL` (default `anthropic/claude-sonnet-5.5`).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Stack
 
-## Learn More
+Next.js 16 (App Router) · AI SDK 7 (`streamText`, structured output with `Output.object`) · Tailwind CSS 4 · Zod
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+src/lib/profile.ts        learner profile schema, persona, personalised context
+src/lib/store.ts          browser-only profile & progress store
+src/app/api/chat          streaming tutor chat
+src/app/api/quiz          personalised quiz generation
+src/app/api/flashcards    personalised flashcard generation
+src/components/           Onboarding, Chat, Quiz, Flashcards, TopicPicker
+```

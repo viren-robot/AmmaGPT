@@ -1,69 +1,162 @@
-import Image from "next/image";
+"use client";
+import { useState } from "react";
+import Chat from "@/components/Chat";
+import Flashcards from "@/components/Flashcards";
+import Onboarding from "@/components/Onboarding";
+import Quiz from "@/components/Quiz";
+import { useLearner } from "@/lib/store";
+
+const TABS = [
+  { id: "learn", label: "Learn", icon: "💬" },
+  { id: "quiz", label: "Quiz", icon: "📝" },
+  { id: "cards", label: "Flashcards", icon: "🃏" },
+  { id: "me", label: "My progress", icon: "🌱" },
+] as const;
+type Tab = (typeof TABS)[number]["id"];
 
 export default function Home() {
+  const { ready, profile, progress, setProfile, addTopic, addQuiz, reset } = useLearner();
+  const [tab, setTab] = useState<Tab>("learn");
+  const [editing, setEditing] = useState(false);
+  const [chatKey, setChatKey] = useState(0);
+
+  if (!ready) return null;
+  if (!profile || editing)
+    return (
+      <Onboarding
+        initial={profile}
+        onCancel={profile ? () => setEditing(false) : undefined}
+        onDone={(p) => {
+          setProfile(p);
+          setEditing(false);
+        }}
+      />
+    );
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="flex h-dvh flex-col">
+      <header className="border-b border-line bg-paper/80 backdrop-blur">
+        <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3">
+          <div className="flex items-center gap-2">
+            <span className="text-2xl">🪔</span>
+            <span className="font-serif text-xl font-semibold">AmmaGPT</span>
+          </div>
+          <nav className="ml-auto flex gap-1">
+            {TABS.map((t) => (
+              <button
+                key={t.id}
+                onClick={() => setTab(t.id)}
+                className={`rounded-full px-3 py-1.5 text-sm font-semibold transition ${tab === t.id ? "bg-terracotta text-white" : "text-muted hover:bg-cream"}`}
+              >
+                <span className="sm:mr-1">{t.icon}</span>
+                <span className="hidden sm:inline">{t.label}</span>
+              </button>
+            ))}
+          </nav>
+          {tab === "learn" && (
+            <button onClick={() => setChatKey((k) => k + 1)} className="rounded-full border border-line px-3 py-1.5 text-sm" title="New conversation">
+              ＋ New
+            </button>
+          )}
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </header>
+
+      <main className="min-h-0 flex-1 overflow-y-auto">
+        {/* Chat stays mounted so the conversation survives tab switches. */}
+        <div className={tab === "learn" ? "h-full" : "hidden"}>
+          <Chat key={chatKey} profile={profile} progress={progress} onTopic={addTopic} />
         </div>
+        {tab === "quiz" && (
+          <Quiz
+            profile={profile}
+            progress={progress}
+            onFinish={(t, s, n) => {
+              addTopic(t);
+              addQuiz(t, s, n);
+            }}
+          />
+        )}
+        {tab === "cards" && <Flashcards profile={profile} progress={progress} onTopic={addTopic} />}
+        {tab === "me" && (
+          <div className="mx-auto max-w-3xl space-y-5 px-5 py-8">
+            <section className="rounded-3xl border border-line bg-paper p-6">
+              <div className="flex items-start justify-between">
+                <div>
+                  <h2 className="font-serif text-2xl font-semibold">{profile.name}</h2>
+                  <p className="text-sm text-muted">
+                    {[profile.age, profile.level, profile.style, `${profile.pace} pace`, profile.language].filter(Boolean).join(" · ")}
+                  </p>
+                </div>
+                <button onClick={() => setEditing(true)} className="rounded-xl border border-line px-4 py-2 text-sm font-semibold">Edit</button>
+              </div>
+              {profile.interests.length > 0 && (
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {profile.interests.map((i) => (
+                    <span key={i} className="rounded-full bg-saffron/15 px-3 py-1 text-sm">{i}</span>
+                  ))}
+                </div>
+              )}
+              {profile.goals && <p className="mt-4 text-sm"><b>Goal:</b> {profile.goals}</p>}
+            </section>
+
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Stat label="Topics explored" value={progress.topics.length} />
+              <Stat label="Quizzes taken" value={progress.quizzes.length} />
+              <Stat
+                label="Average score"
+                value={
+                  progress.quizzes.length
+                    ? `${Math.round((progress.quizzes.reduce((a, q) => a + q.score / q.total, 0) / progress.quizzes.length) * 100)}%`
+                    : "—"
+                }
+              />
+            </div>
+
+            <section className="rounded-3xl border border-line bg-paper p-6">
+              <h3 className="font-serif text-lg font-semibold">Quiz history</h3>
+              {progress.quizzes.length === 0 ? (
+                <p className="mt-2 text-sm text-muted">No quizzes yet. Amma will remember how you do and adjust lessons.</p>
+              ) : (
+                <ul className="mt-3 space-y-2">
+                  {[...progress.quizzes].reverse().map((q, k) => {
+                    const pct = q.score / q.total;
+                    return (
+                      <li key={k} className="flex items-center gap-3 text-sm">
+                        <span className="flex-1">{q.topic}</span>
+                        <div className="h-2 w-32 overflow-hidden rounded-full bg-line">
+                          <div className={`h-full ${pct >= 0.8 ? "bg-leaf" : pct >= 0.5 ? "bg-saffron" : "bg-terracotta"}`} style={{ width: `${pct * 100}%` }} />
+                        </div>
+                        <span className="w-10 text-right tabular-nums">{q.score}/{q.total}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+
+            <p className="text-center text-xs text-muted">
+              Amma uses your profile and this history to tailor every answer. It&apos;s stored only in this browser.{" "}
+              <button
+                className="underline"
+                onClick={() => {
+                  if (confirm("Erase your profile and progress?")) reset();
+                }}
+              >
+                Start over
+              </button>
+            </p>
+          </div>
+        )}
       </main>
+    </div>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string | number }) {
+  return (
+    <div className="rounded-3xl border border-line bg-paper p-5 text-center">
+      <div className="font-serif text-3xl font-semibold">{value}</div>
+      <div className="mt-1 text-sm text-muted">{label}</div>
     </div>
   );
 }
