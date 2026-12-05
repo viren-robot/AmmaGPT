@@ -1,38 +1,57 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { postJSON, type Seed } from "@/lib/api";
 import type { Profile, Progress } from "@/lib/profile";
+import Making from "./Making";
 import TopicPicker from "./TopicPicker";
 
 type Q = { question: string; options: string[]; answerIndex: number; explanation: string };
 
-export default function Quiz({ profile, progress, onFinish }: { profile: Profile; progress: Progress; onFinish: (topic: string, score: number, total: number) => void }) {
-  const [topic, setTopic] = useState("");
+export default function Quiz({
+  profile,
+  progress,
+  seed,
+  onFinish,
+}: {
+  profile: Profile;
+  progress: Progress;
+  /** When set, the quiz is built straight away from this note. */
+  seed?: Seed | null;
+  onFinish: (topic: string, score: number, total: number) => void;
+}) {
+  const [topic, setTopic] = useState(seed?.topic ?? "");
   const [qs, setQs] = useState<Q[] | null>(null);
   const [i, setI] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [score, setScore] = useState(0);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(Boolean(seed));
   const [err, setErr] = useState("");
 
-  const start = async (t: string) => {
+  const load = (t: string, source?: string) =>
+    postJSON<{ questions: Q[] }>("/api/quiz", { topic: t, count: 5, profile, progress, source })
+      .then((data) => {
+        setQs(data.questions);
+        setI(0);
+        setScore(0);
+        setPicked(null);
+      })
+      .catch((e) => setErr(e instanceof Error ? e.message : "Failed to make quiz"))
+      .finally(() => setLoading(false));
+
+  const start = (t: string) => {
     setTopic(t);
     setLoading(true);
     setErr("");
-    try {
-      const res = await fetch("/api/quiz", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ topic: t, count: 5, profile, progress }) });
-      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || res.statusText);
-      const data = await res.json();
-      setQs(data.questions);
-      setI(0);
-      setScore(0);
-      setPicked(null);
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : "Failed to make quiz");
-    } finally {
-      setLoading(false);
-    }
+    void load(t);
   };
 
+  // Build a quiz from a note as soon as one is handed over (the component is re-keyed per seed).
+  useEffect(() => {
+    if (seed) void load(seed.topic, seed.source);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once per seed
+  }, []);
+
+  if (!qs && loading && seed) return <Making what="a quiz" topic={topic} />;
   if (!qs) return <TopicPicker title="Quiz time!" subtitle="Amma will make a quiz just for your level." action="Make my quiz" loading={loading} error={err} onPick={start} progress={progress} />;
 
   const done = i >= qs.length;

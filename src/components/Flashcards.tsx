@@ -1,39 +1,58 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { postJSON, type Seed } from "@/lib/api";
 import type { Profile, Progress } from "@/lib/profile";
+import Making from "./Making";
 import TopicPicker from "./TopicPicker";
 
 type Card = { front: string; back: string };
 
-export default function Flashcards({ profile, progress, onTopic }: { profile: Profile; progress: Progress; onTopic: (t: string) => void }) {
-  const [topic, setTopic] = useState("");
+export default function Flashcards({
+  profile,
+  progress,
+  seed,
+  onTopic,
+}: {
+  profile: Profile;
+  progress: Progress;
+  /** When set, the cards are built straight away from this note. */
+  seed?: Seed | null;
+  onTopic: (t: string) => void;
+}) {
+  const [topic, setTopic] = useState(seed?.topic ?? "");
   const [cards, setCards] = useState<Card[] | null>(null);
   const [i, setI] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [known, setKnown] = useState<Set<number>>(new Set());
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(Boolean(seed));
   const [err, setErr] = useState("");
 
-  const start = async (t: string) => {
+  const load = (t: string, source?: string) =>
+    postJSON<{ cards: Card[] }>("/api/flashcards", { topic: t, profile, progress, source })
+      .then((data) => {
+        setCards(data.cards);
+        setI(0);
+        setFlipped(false);
+        setKnown(new Set());
+        onTopic(t);
+      })
+      .catch((e) => setErr(e instanceof Error ? e.message : "Failed to make cards"))
+      .finally(() => setLoading(false));
+
+  const start = (t: string) => {
     setTopic(t);
     setLoading(true);
     setErr("");
-    try {
-      const res = await fetch("/api/flashcards", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ topic: t, profile, progress }) });
-      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || res.statusText);
-      const data = await res.json();
-      setCards(data.cards);
-      setI(0);
-      setFlipped(false);
-      setKnown(new Set());
-      onTopic(t);
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : "Failed to make cards");
-    } finally {
-      setLoading(false);
-    }
+    void load(t);
   };
 
+  // Build cards from a note as soon as one is handed over (the component is re-keyed per seed).
+  useEffect(() => {
+    if (seed) void load(seed.topic, seed.source);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once per seed
+  }, []);
+
+  if (!cards && loading && seed) return <Making what="flashcards" topic={topic} />;
   if (!cards) return <TopicPicker title="Flashcards" subtitle="Quick cards with memory hooks from the things you love." action="Make cards" loading={loading} error={err} onPick={start} progress={progress} />;
 
   const card = cards[i];

@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { signInWithGoogle } from "@/app/actions";
 import { auth } from "@/auth";
@@ -12,6 +13,7 @@ const ERRORS: Record<string, string> = {
 
 async function SignInCard({ searchParams }: { searchParams: PageProps<"/sign-in/[[...sign-in]]">["searchParams"] }) {
   if (!authEnabled) redirect("/?setup=1");
+  await connection(); // per-request: reading the session cookie
   if ((await auth())?.user) redirect("/learn");
   const { callbackUrl, error } = await searchParams;
   const message = typeof error === "string" ? (ERRORS[error] ?? "Something went wrong signing in. Please try again.") : null;

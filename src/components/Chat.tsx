@@ -4,9 +4,22 @@ import { DefaultChatTransport } from "ai";
 import { useEffect, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import type { Profile, Progress } from "@/lib/profile";
+import type { Note, Profile, Progress } from "@/lib/profile";
 
-export default function Chat({ profile, progress, onTopic }: { profile: Profile; progress: Progress; onTopic: (t: string) => void }) {
+export default function Chat({
+  profile,
+  progress,
+  notes,
+  initialPrompt,
+  onTopic,
+}: {
+  profile: Profile;
+  progress: Progress;
+  notes: Note[];
+  /** Sent automatically when the chat opens (e.g. "Ask Amma about this note"). */
+  initialPrompt?: string;
+  onTopic: (t: string) => void;
+}) {
   const transport = useMemo(() => new DefaultChatTransport({ api: "/api/chat" }), []);
   const { messages, sendMessage, status, error, stop } = useChat({ transport });
   const [input, setInput] = useState("");
@@ -17,18 +30,30 @@ export default function Chat({ profile, progress, onTopic }: { profile: Profile;
     bottom.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
+  // A prompt handed over from elsewhere (the chat is re-keyed for each one).
+  const sentInitial = useRef(false);
+  useEffect(() => {
+    if (initialPrompt && !sentInitial.current) {
+      sentInitial.current = true;
+      onTopic(initialPrompt.slice(0, 80));
+      sendMessage({ text: initialPrompt }, { body: { profile, progress, notes } });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- send once
+  }, []);
+
   const send = (text: string) => {
     const t = text.trim();
     if (!t || busy) return;
     if (messages.length === 0) onTopic(t.slice(0, 80));
     // Send the latest profile + progress with every message so answers stay personalised.
-    sendMessage({ text: t }, { body: { profile, progress } });
+    sendMessage({ text: t }, { body: { profile, progress, notes } });
     setInput("");
   };
 
   const fav = profile.interests[0];
+  const latest = [...notes].sort((a, b) => b.updatedAt - a.updatedAt).find((n) => n.body.trim());
   const starters = [
-    `Explain photosynthesis${fav ? ` using ${fav}` : ""}`,
+    latest ? `Explain my note “${latest.title || "Untitled"}” in simple words` : `Explain photosynthesis${fav ? ` using ${fav}` : ""}`,
     "Make me a 20-minute study plan for today",
     progress.topics.length ? `Help me revise ${progress.topics.at(-1)}` : "Teach me something fun I don't know",
     "I'm stuck on a problem — can you guide me without giving the answer?",
@@ -44,6 +69,7 @@ export default function Chat({ profile, progress, onTopic }: { profile: Profile;
               <h2 className="mt-3 font-serif text-3xl font-semibold">What shall we learn today, {profile.name}?</h2>
               <p className="mt-2 text-muted">
                 I&apos;ll explain things the {profile.style.toLowerCase()} way, at a {profile.pace.toLowerCase()} pace.
+                {notes.length > 0 && ` I can also see your ${notes.length} note${notes.length === 1 ? "" : "s"}.`}
               </p>
               <div className="mt-6 grid gap-2 sm:grid-cols-2">
                 {starters.map((s) => (

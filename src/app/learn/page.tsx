@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { auth } from "@/auth";
 import LearnApp from "@/components/LearnApp";
@@ -6,10 +7,11 @@ import { authEnabled } from "@/lib/auth-config";
 
 async function SignedInApp() {
   if (!authEnabled) redirect("/?setup=1");
+  await connection(); // per-request: reading the session cookie
   const session = await auth();
   const u = session?.user;
   if (!u?.id) redirect("/sign-in?callbackUrl=/learn");
-  return <LearnApp user={{ id: u.id, name: u.name ?? "", image: u.image ?? null }} />;
+  return <LearnApp user={{ id: u.id, name: u.name ?? "", email: u.email ?? null, image: u.image ?? null }} />;
 }
 
 export default function LearnPage() {

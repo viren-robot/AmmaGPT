@@ -1,10 +1,15 @@
 import { auth } from "@/auth";
 import Link from "next/link";
+import { connection } from "next/server";
 import { cache, Suspense } from "react";
 import { authEnabled } from "@/lib/auth-config";
 
 // The page is prerendered; only the sign-in-aware buttons are rendered per request.
-const isSignedIn = cache(async () => (authEnabled ? Boolean((await auth())?.user) : false));
+const isSignedIn = cache(async () => {
+  if (!authEnabled) return false;
+  await connection(); // per-request: reading the session cookie
+  return Boolean((await auth())?.user);
+});
 
 const START = { href: authEnabled ? "/sign-in" : "#get-started", label: "Start learning — it's free" };
 const CONTINUE = { href: "/learn", label: "Continue learning →" };

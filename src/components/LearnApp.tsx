@@ -3,40 +3,40 @@ import Link from "next/link";
 import { useState } from "react";
 import Chat from "@/components/Chat";
 import Flashcards from "@/components/Flashcards";
-import Onboarding from "@/components/Onboarding";
+import Notes from "@/components/Notes";
+import ProfileForm from "@/components/Onboarding";
 import Quiz from "@/components/Quiz";
+import Settings from "@/components/Settings";
+import type { Seed } from "@/lib/api";
+import type { Note } from "@/lib/profile";
 import { useLearner } from "@/lib/store";
 import UserMenu from "./UserMenu";
 
-export type SessionUser = { id: string; name: string; image: string | null };
+export type SessionUser = { id: string; name: string; email: string | null; image: string | null };
 
 const TABS = [
   { id: "learn", label: "Learn", icon: "💬" },
+  { id: "notes", label: "Notes", icon: "📒" },
   { id: "quiz", label: "Quiz", icon: "📝" },
   { id: "cards", label: "Flashcards", icon: "🃏" },
-  { id: "me", label: "My progress", icon: "🌱" },
+  { id: "me", label: "Progress", icon: "🌱" },
+  { id: "settings", label: "Settings", icon: "⚙️" },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 
 export default function LearnApp({ user }: { user: SessionUser }) {
-  const { ready, profile, progress, setProfile, addTopic, addQuiz, reset } = useLearner(user.id);
+  const learner = useLearner(user.id);
+  const { ready, profile, progress, notes, setProfile, addTopic, addQuiz } = learner;
   const [tab, setTab] = useState<Tab>("learn");
-  const [editing, setEditing] = useState(false);
-  const [chatKey, setChatKey] = useState(0);
+  // Re-keying the chat starts a fresh conversation, optionally with a prompt (e.g. about a note).
+  const [chat, setChat] = useState<{ key: number; prompt?: string }>({ key: 0 });
+  const [quizSeed, setQuizSeed] = useState<Seed | null>(null);
+  const [cardSeed, setCardSeed] = useState<Seed | null>(null);
 
   if (!ready) return null;
-  if (!profile || editing)
-    return (
-      <Onboarding
-        initial={profile}
-        suggestedName={user.name.split(" ")[0] ?? ""}
-        onCancel={profile ? () => setEditing(false) : undefined}
-        onDone={(p) => {
-          setProfile(p);
-          setEditing(false);
-        }}
-      />
-    );
+  if (!profile) return <ProfileForm suggestedName={user.name.split(" ")[0] ?? ""} onDone={setProfile} />;
+
+  const seedFrom = (n: Note): Seed => ({ key: Date.now(), topic: n.title || n.subject || "My note", source: n.body });
 
   return (
     <div className="flex h-dvh flex-col">
@@ -44,23 +44,24 @@ export default function LearnApp({ user }: { user: SessionUser }) {
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3">
           <Link href="/" className="flex items-center gap-2">
             <span className="text-2xl">🪔</span>
-            <span className="font-serif text-xl font-semibold">AmmaGPT</span>
+            <span className="hidden font-serif text-xl font-semibold md:inline">AmmaGPT</span>
           </Link>
-          <nav className="ml-auto flex gap-1">
+          <nav className="ml-auto flex gap-0.5 sm:gap-1">
             {TABS.map((t) => (
               <button
                 key={t.id}
                 onClick={() => setTab(t.id)}
-                className={`rounded-full px-3 py-1.5 text-sm font-semibold transition ${tab === t.id ? "bg-terracotta text-white" : "text-muted hover:bg-cream"}`}
+                title={t.label}
+                className={`rounded-full px-2.5 py-1.5 text-sm font-semibold transition ${tab === t.id ? "bg-terracotta text-white" : "text-muted hover:bg-cream"}`}
               >
-                <span className="sm:mr-1">{t.icon}</span>
-                <span className="hidden sm:inline">{t.label}</span>
+                <span className="lg:mr-1">{t.icon}</span>
+                <span className="hidden lg:inline">{t.label}</span>
               </button>
             ))}
           </nav>
           {tab === "learn" && (
-            <button onClick={() => setChatKey((k) => k + 1)} className="rounded-full border border-line px-3 py-1.5 text-sm" title="New conversation">
-              ＋ New
+            <button onClick={() => setChat((c) => ({ key: c.key + 1 }))} className="rounded-full border border-line px-3 py-1.5 text-sm" title="New conversation">
+              ＋<span className="hidden sm:inline"> New</span>
             </button>
           )}
           <UserMenu user={user} />
@@ -70,10 +71,36 @@ export default function LearnApp({ user }: { user: SessionUser }) {
       <main className="min-h-0 flex-1 overflow-y-auto">
         {/* Chat stays mounted so the conversation survives tab switches. */}
         <div className={tab === "learn" ? "h-full" : "hidden"}>
-          <Chat key={chatKey} profile={profile} progress={progress} onTopic={addTopic} />
+          <Chat key={chat.key} profile={profile} progress={progress} notes={notes} initialPrompt={chat.prompt} onTopic={addTopic} />
         </div>
+        {tab === "notes" && (
+          <Notes
+            notes={notes}
+            profile={profile}
+            addNote={learner.addNote}
+            updateNote={learner.updateNote}
+            deleteNote={learner.deleteNote}
+            onAsk={(n) => {
+              setChat((c) => ({
+                key: c.key + 1,
+                prompt: `Please go through my note “${n.title || "Untitled"}”. Explain it simply, point out anything I got wrong or missed, and ask me a question to check I understood.`,
+              }));
+              setTab("learn");
+            }}
+            onQuiz={(n) => {
+              setQuizSeed(seedFrom(n));
+              setTab("quiz");
+            }}
+            onCards={(n) => {
+              setCardSeed(seedFrom(n));
+              setTab("cards");
+            }}
+          />
+        )}
         {tab === "quiz" && (
           <Quiz
+            key={quizSeed?.key ?? 0}
+            seed={quizSeed}
             profile={profile}
             progress={progress}
             onFinish={(t, s, n) => {
@@ -82,7 +109,18 @@ export default function LearnApp({ user }: { user: SessionUser }) {
             }}
           />
         )}
-        {tab === "cards" && <Flashcards profile={profile} progress={progress} onTopic={addTopic} />}
+        {tab === "cards" && <Flashcards key={cardSeed?.key ?? 0} seed={cardSeed} profile={profile} progress={progress} onTopic={addTopic} />}
+        {tab === "settings" && (
+          <Settings
+            user={user}
+            profile={profile}
+            progress={progress}
+            notes={notes}
+            onSave={setProfile}
+            onResetProgress={learner.resetProgress}
+            onEraseAll={learner.eraseAll}
+          />
+        )}
         {tab === "me" && (
           <div className="mx-auto max-w-3xl space-y-5 px-5 py-8">
             <section className="rounded-3xl border border-line bg-paper p-6">
@@ -90,10 +128,10 @@ export default function LearnApp({ user }: { user: SessionUser }) {
                 <div>
                   <h2 className="font-serif text-2xl font-semibold">{profile.name}</h2>
                   <p className="text-sm text-muted">
-                    {[profile.age, profile.level, profile.style, `${profile.pace} pace`, profile.language].filter(Boolean).join(" · ")}
+                    {[profile.grade, profile.board, profile.school, profile.level, `${profile.pace} pace`, profile.language].filter(Boolean).join(" · ")}
                   </p>
                 </div>
-                <button onClick={() => setEditing(true)} className="rounded-xl border border-line px-4 py-2 text-sm font-semibold">Edit</button>
+                <button onClick={() => setTab("settings")} className="rounded-xl border border-line px-4 py-2 text-sm font-semibold">Edit</button>
               </div>
               {profile.interests.length > 0 && (
                 <div className="mt-4 flex flex-wrap gap-2">
@@ -105,8 +143,9 @@ export default function LearnApp({ user }: { user: SessionUser }) {
               {profile.goals && <p className="mt-4 text-sm"><b>Goal:</b> {profile.goals}</p>}
             </section>
 
-            <div className="grid gap-4 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
               <Stat label="Topics explored" value={progress.topics.length} />
+              <Stat label="Notes written" value={notes.length} />
               <Stat label="Quizzes taken" value={progress.quizzes.length} />
               <Stat
                 label="Average score"
@@ -140,17 +179,7 @@ export default function LearnApp({ user }: { user: SessionUser }) {
               )}
             </section>
 
-            <p className="text-center text-xs text-muted">
-              Amma uses your profile and this history to tailor every answer. It&apos;s saved for your account in this browser.{" "}
-              <button
-                className="underline"
-                onClick={() => {
-                  if (confirm("Erase your profile and progress?")) reset();
-                }}
-              >
-                Start over
-              </button>
-            </p>
+            <p className="text-center text-xs text-muted">Amma uses your profile, notes and this history to tailor every answer. Manage your data in Settings.</p>
           </div>
         )}
       </main>

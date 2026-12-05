@@ -16,6 +16,8 @@ Until Google sign-in is configured, the homepage stays up and the app pages show
 - **Quiz**: quizzes on any topic, pitched at your level, with kind explanations for every answer.
 - **Flashcards**: flip cards with memory hooks drawn from what you love.
 - **Sign in with Google**: every learner signs in with their Google account (OAuth 2.0), so a family can share one device and each person keeps their own profile and progress.
+- **Notes**: write notes (Markdown supported) and find them anytime with search and subject filters. Amma reads your notes in every chat, so you can ask "what did I write about photosynthesis?", and each note has **Ask Amma**, **Quiz me** and **Flashcards** buttons.
+- **Settings**: your name, grade, school, board, city and subjects, plus how you like to learn. Amma follows your grade and board's syllabus. Also: your Google account, sign out, download or erase your data.
 - **My progress**: topics studied, quiz history and average score. Amma reads this history, so she spends more time on what you find hard and builds on what you know.
 
 ### How it personalises
@@ -65,5 +67,5 @@ src/app/sign-in           "Continue with Google" page
 src/app/api/chat          streaming tutor chat
 src/app/api/quiz          personalised quiz generation
 src/app/api/flashcards    personalised flashcard generation
-src/components/           Onboarding, Chat, Quiz, Flashcards, TopicPicker
+src/components/           Chat, Notes, Quiz, Flashcards, Settings, profile form (Onboarding.tsx)
 ```
