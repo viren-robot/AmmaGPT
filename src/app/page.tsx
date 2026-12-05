@@ -1,12 +1,12 @@
-import { auth } from "@clerk/nextjs/server";
+import { auth } from "@/auth";
 import Link from "next/link";
 import { cache, Suspense } from "react";
 import { authEnabled } from "@/lib/auth-config";
 
 // The page is prerendered; only the sign-in-aware buttons are rendered per request.
-const isSignedIn = cache(async () => (authEnabled ? Boolean((await auth()).userId) : false));
+const isSignedIn = cache(async () => (authEnabled ? Boolean((await auth())?.user) : false));
 
-const START = { href: authEnabled ? "/sign-up" : "#get-started", label: "Start learning — it's free" };
+const START = { href: authEnabled ? "/sign-in" : "#get-started", label: "Start learning — it's free" };
 const CONTINUE = { href: "/learn", label: "Continue learning →" };
 
 async function HeaderLinks() {
@@ -194,7 +194,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
         <div className="text-5xl">🪔</div>
         <h2 className="mt-4 font-serif text-4xl font-semibold">Ready to learn your way?</h2>
         <p className="mx-auto mt-3 max-w-xl text-muted">
-          Create a free account, tell Amma a little about yourself, and start learning in under a minute. Your profile stays private to you.
+          Sign in with Google, tell Amma a little about yourself, and start learning in under a minute. Your profile stays private to you.
         </p>
         {authEnabled ? (
           <Suspense fallback={<Link href={START.href} className={CLOSE_BTN}>{START.label}</Link>}>

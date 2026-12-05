@@ -1,5 +1,4 @@
 "use client";
-import { UserButton, useUser } from "@clerk/nextjs";
 import Link from "next/link";
 import { useState } from "react";
 import Chat from "@/components/Chat";
@@ -7,6 +6,9 @@ import Flashcards from "@/components/Flashcards";
 import Onboarding from "@/components/Onboarding";
 import Quiz from "@/components/Quiz";
 import { useLearner } from "@/lib/store";
+import UserMenu from "./UserMenu";
+
+export type SessionUser = { id: string; name: string; image: string | null };
 
 const TABS = [
   { id: "learn", label: "Learn", icon: "💬" },
@@ -16,19 +18,18 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 
-export default function LearnApp() {
-  const { user, isLoaded } = useUser();
-  const { ready, profile, progress, setProfile, addTopic, addQuiz, reset } = useLearner(user?.id);
+export default function LearnApp({ user }: { user: SessionUser }) {
+  const { ready, profile, progress, setProfile, addTopic, addQuiz, reset } = useLearner(user.id);
   const [tab, setTab] = useState<Tab>("learn");
   const [editing, setEditing] = useState(false);
   const [chatKey, setChatKey] = useState(0);
 
-  if (!isLoaded || !ready) return null;
+  if (!ready) return null;
   if (!profile || editing)
     return (
       <Onboarding
         initial={profile}
-        suggestedName={user?.firstName ?? user?.username ?? ""}
+        suggestedName={user.name.split(" ")[0] ?? ""}
         onCancel={profile ? () => setEditing(false) : undefined}
         onDone={(p) => {
           setProfile(p);
@@ -62,7 +63,7 @@ export default function LearnApp() {
               ＋ New
             </button>
           )}
-          <UserButton />
+          <UserMenu user={user} />
         </div>
       </header>
 

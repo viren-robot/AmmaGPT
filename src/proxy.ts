@@ -1,27 +1,22 @@
-import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 import { NextResponse, type NextRequest } from "next/server";
+import { auth } from "@/auth";
 import { authEnabled } from "@/lib/auth-config";
 
-// The homepage is public. Every app page needs a signed-in learner.
-// API routes check auth() themselves so they can answer with a JSON 401.
-const isPublic = createRouteMatcher(["/", "/sign-in(.*)", "/sign-up(.*)", "/api(.*)"]);
-
-const withClerk = clerkMiddleware(async (auth, req) => {
-  if (!isPublic(req)) await auth.protect();
+// The app (/learn) needs a signed-in learner. The homepage and API routes are handled elsewhere:
+// API routes check the session themselves so they can answer with a JSON 401.
+const withAuth = auth((req) => {
+  if (!req.auth) {
+    const url = new URL("/sign-in", req.url);
+    url.searchParams.set("callbackUrl", req.nextUrl.pathname);
+    return NextResponse.redirect(url);
+  }
 });
 
-// Until sign-in is configured, keep the site up: app pages send visitors to the homepage.
-const isAlwaysOpen = createRouteMatcher(["/", "/api(.*)"]);
-function withoutClerk(req: NextRequest) {
-  if (isAlwaysOpen(req)) return NextResponse.next();
+// Until Google sign-in is configured, keep the site up and send visitors to the homepage.
+function withoutAuth(req: NextRequest) {
   return NextResponse.redirect(new URL("/?setup=1", req.url));
 }
 
-export default authEnabled ? withClerk : withoutClerk;
+export default authEnabled ? withAuth : withoutAuth;
 
-export const config = {
-  matcher: [
-    "/((?!_next|[^?]*\\.(?:html?|css|js(?!on)|jpe?g|webp|png|gif|svg|ttf|woff2?|ico|csv|docx?|xlsx?|zip|webmanifest)).*)",
-    "/(api|trpc)(.*)",
-  ],
-};
+export const config = { matcher: ["/learn/:path*"] };
