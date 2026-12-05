@@ -1,4 +1,5 @@
 import { auth } from "@clerk/nextjs/server";
+import { authEnabled } from "@/lib/auth-config";
 import { generateText, Output } from "ai";
 import { z } from "zod";
 import { AMMA_PERSONA, MODEL, learnerContext, profileSchema, progressSchema, emptyProgress, friendlyError } from "@/lib/profile";
@@ -24,6 +25,7 @@ const quizSchema = z.object({
 });
 
 export async function POST(req: Request) {
+  if (!authEnabled) return Response.json({ error: "Sign-in is not set up yet" }, { status: 503 });
   const { userId } = await auth();
   if (!userId) return Response.json({ error: "Please sign in" }, { status: 401 });
   const parsed = bodySchema.safeParse(await req.json());

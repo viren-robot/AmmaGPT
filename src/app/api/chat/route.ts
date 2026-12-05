@@ -1,4 +1,5 @@
 import { auth } from "@clerk/nextjs/server";
+import { authEnabled } from "@/lib/auth-config";
 import {
   convertToModelMessages,
   createUIMessageStreamResponse,
@@ -18,6 +19,7 @@ const bodySchema = z.object({
 });
 
 export async function POST(req: Request) {
+  if (!authEnabled) return Response.json({ error: "Sign-in is not set up yet" }, { status: 503 });
   const { userId } = await auth();
   if (!userId) return Response.json({ error: "Please sign in" }, { status: 401 });
   const parsed = bodySchema.safeParse(await req.json());

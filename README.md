@@ -2,6 +2,14 @@
 
 **A learning tool where everything is made just for you.** AmmaGPT is a warm, patient AI tutor that teaches the way a loving mother would. It encourages you, never talks down to you, and shapes every lesson around who *you* are.
 
+## The website
+
+- `/`: public homepage explaining AmmaGPT, with sign-up and sign-in buttons.
+- `/learn`: the app itself (signed-in users only).
+- `/sign-in`, `/sign-up`: account pages.
+
+Until Clerk keys are configured, the homepage stays up and the app pages show that sign-in is being set up, so a fresh deploy never looks broken.
+
 ## What it does
 
 - **Learn**: chat with Amma about any subject. Answers match your level, pace and learning style, use your interests for examples (cricket, cooking, space…), and come in your chosen language.
@@ -32,7 +40,7 @@ Open http://localhost:3000.
 ## Deploy to Vercel
 
 1. **Import the repo**: in the Vercel dashboard, choose **Add New → Project**, pick `AmmaGPT` from GitHub, and click **Deploy**. Every push to `main` then redeploys automatically, and other branches get preview URLs.
-2. **Add sign-in**: in the project, open **Integrations → Browse Marketplace → Clerk → Install**, and connect it to the AmmaGPT project. This creates the Clerk app and adds `CLERK_SECRET_KEY` and `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` for you. Also add `NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in` and `NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up` under **Settings → Environment Variables**.
+2. **Add sign-in**: in the project, open **Integrations → Browse Marketplace → Clerk → Install**, and connect it to the AmmaGPT project. This creates the Clerk app and adds `CLERK_SECRET_KEY` and `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` for you. Also add these under **Settings → Environment Variables**: `NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in`, `NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up`, `NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL=/learn`, `NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL=/learn`.
 3. **AI**: nothing to set. On Vercel the AI Gateway authenticates with the project's OIDC token. Make sure AI Gateway is enabled for your team (dashboard → **AI Gateway**).
 4. **Redeploy** (Deployments → ⋯ → Redeploy) so the new variables take effect.
 5. In the Clerk dashboard, rename the application to "AmmaGPT" and choose sign-in methods (email, Google…). For a custom domain, follow Clerk's production checklist.
@@ -55,7 +63,9 @@ Next.js 16 (App Router) · Clerk · AI SDK 7 (`streamText`, structured output wi
 ```
 src/lib/profile.ts        learner profile schema, persona, personalised context
 src/lib/store.ts          per-account profile & progress store (browser)
-src/proxy.ts              requires sign-in for every page
+src/app/page.tsx          public homepage
+src/app/learn             the app (Learn, Quiz, Flashcards, My progress)
+src/proxy.ts              requires sign-in for app pages
 src/app/sign-in, sign-up  Clerk sign-in / sign-up pages
 src/app/api/chat          streaming tutor chat
 src/app/api/quiz          personalised quiz generation
