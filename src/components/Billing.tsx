@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { postJSON } from "@/lib/api";
 import type { Access } from "@/lib/billing";
 import type { SessionUser } from "./LearnApp";
+import Logo from "@/components/Logo";
 
 export const PRICE = "₹99/month";
 
@@ -134,7 +135,7 @@ export function TrialBanner({ billing }: { billing: Billing }) {
 export function Paywall({ billing }: { billing: Billing }) {
   return (
     <div className="mx-auto max-w-lg px-5 py-12 text-center">
-      <div className="text-5xl">🪔</div>
+      <Logo size={80} className="mx-auto" />
       <h2 className="mt-4 font-serif text-3xl font-semibold">Your free day is over</h2>
       <p className="mt-3 text-muted">
         I hope you enjoyed learning with Amma! Subscribe to keep going. Your notes, progress and settings are all still here.

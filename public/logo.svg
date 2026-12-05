@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <circle cx="60" cy="60" r="58" fill="#fbf3e4"/>
+  <!-- purple lotus halo -->
+  <g fill="none" stroke="#a855f7" stroke-width="4.5" stroke-linecap="round" opacity="0.95" transform="translate(60 52)">
+    <ellipse rx="13" ry="36"/>
+    <ellipse rx="13" ry="36" transform="rotate(30)"/>
+    <ellipse rx="13" ry="36" transform="rotate(60)"/>
+    <ellipse rx="13" ry="36" transform="rotate(90)"/>
+    <ellipse rx="13" ry="36" transform="rotate(120)"/>
+    <ellipse rx="13" ry="36" transform="rotate(150)"/>
+  </g>
+  <clipPath id="c"><circle cx="60" cy="60" r="58"/></clipPath>
+  <g clip-path="url(#c)">
+    <!-- hair back -->
+    <path d="M38 52c0-17 10-27 22-27s22 10 22 27c0 12-3 22-6 30H44c-3-8-6-18-6-30z" fill="#5b3a29"/>
+    <!-- body: saree -->
+    <path d="M30 120c0-22 12-36 30-36s30 14 30 36z" fill="#f2a93b"/>
+    <path d="M60 84c10 0 20 6 25 16l-14 20H52z" fill="#e0632b" opacity="0.9"/>
+    <!-- neck + face -->
+    <rect x="54" y="68" width="12" height="18" rx="5" fill="#d9a07a"/>
+    <ellipse cx="60" cy="54" rx="15" ry="17" fill="#e8b48e"/>
+    <!-- fringe -->
+    <path d="M45 50c2-11 9-16 15-16s13 5 15 16c-6-6-11-8-15-8s-9 2-15 8z" fill="#5b3a29"/>
+    <!-- bindi, eyes, smile -->
+    <circle cx="60" cy="46" r="1.6" fill="#c4552d"/>
+    <path d="M52 55q2.5 2 5 0M63 55q2.5 2 5 0" stroke="#3b2418" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+    <path d="M55 62q5 4 10 0" stroke="#a8432a" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+    <!-- flowers held -->
+    <g transform="translate(60 100)">
+      <path d="M-12 8l6-12M0 8V-6M12 8l-6-12" stroke="#4d7c3a" stroke-width="2.2" stroke-linecap="round"/>
+      <g fill="#fff"><circle cx="-7" cy="-6" r="4"/><circle cx="0" cy="-9" r="4.5"/><circle cx="7" cy="-6" r="4"/></g>
+      <g fill="#f2c94c"><circle cx="-7" cy="-6" r="1.5"/><circle cx="0" cy="-9" r="1.7"/><circle cx="7" cy="-6" r="1.5"/></g>
+    </g>
+  </g>
+</svg>

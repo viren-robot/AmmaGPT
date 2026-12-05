@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { cache, Suspense } from "react";
 import { authEnabled } from "@/lib/auth-config";
 import { billingEnabled } from "@/lib/billing";
+import Logo from "@/components/Logo";
 
 // The page is prerendered; only the sign-in-aware buttons are rendered per request.
 const isSignedIn = cache(async () => {
@@ -85,7 +86,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
 
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-5 py-5">
         <Link href="/" className="flex items-center gap-2">
-          <span className="text-2xl">🪔</span>
+          <Logo size={36} />
           <span className="font-serif text-xl font-semibold">AmmaGPT</span>
         </Link>
         <nav className="ml-auto flex items-center gap-5 text-sm font-semibold">
@@ -132,7 +133,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
           <div className="space-y-3 rounded-3xl border border-line bg-paper p-5 shadow-sm">
             <div className="ml-auto max-w-[80%] rounded-2xl bg-terracotta px-4 py-2.5 text-white">Why does the moon change shape?</div>
             <div className="flex gap-2">
-              <div className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-saffron/15">🪔</div>
+              <Logo size={32} className="mt-1" />
               <div className="rounded-2xl border border-line px-4 py-2.5 text-[15px] leading-relaxed">
                 Lovely question, Priya! 🌙 Think of a cricket ball under a single floodlight. The ball is always half-lit, but as you walk around
                 it you see more or less of the bright half. The Moon works the same way as it circles Earth: that&apos;s why we see phases.
@@ -200,7 +201,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
 
       {/* Closing CTA */}
       <section id="get-started" className="mx-auto max-w-4xl px-5 py-20 text-center">
-        <div className="text-5xl">🪔</div>
+        <Logo size={96} className="mx-auto" />
         <h2 className="mt-4 font-serif text-4xl font-semibold">Ready to learn your way?</h2>
         <p className="mx-auto mt-3 max-w-xl text-muted">
           Sign in with Google, tell Amma a little about yourself, and start learning in under a minute. Your profile stays private to you.

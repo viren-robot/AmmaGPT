@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { BOARDS, DEFAULT_PROFILE, LEVELS, PACES, STYLES, SUBJECT_IDEAS, type Profile } from "@/lib/profile";
+import Logo from "@/components/Logo";
 
 const INTEREST_IDEAS = ["Cricket", "Cooking", "Music", "Space", "Movies", "Gaming", "Animals", "Art", "Football", "Cars", "History", "Coding"];
 const GRADES = [...Array.from({ length: 12 }, (_, i) => `Class ${i + 1}`), "College", "Adult learner"];
@@ -133,7 +134,7 @@ export default function ProfileForm({
   return (
     <div className="mx-auto max-w-2xl px-5 py-10">
       <div className="mb-8 text-center">
-        <div className="text-5xl">🪔</div>
+        <Logo size={88} className="mx-auto" />
         <h1 className="mt-3 font-serif text-4xl font-semibold">Welcome to AmmaGPT</h1>
         <p className="mt-2 text-muted">Tell Amma a little about yourself, so every lesson is made just for you.</p>
       </div>

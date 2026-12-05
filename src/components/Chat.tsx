@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import type { Note, Profile, Progress } from "@/lib/profile";
+import Logo from "@/components/Logo";
 
 export default function Chat({
   profile,
@@ -65,7 +66,7 @@ export default function Chat({
         <div className="mx-auto max-w-3xl space-y-5">
           {messages.length === 0 && (
             <div className="py-8 text-center">
-              <div className="text-5xl">🪔</div>
+              <Logo size={80} className="mx-auto" />
               <h2 className="mt-3 font-serif text-3xl font-semibold">What shall we learn today, {profile.name}?</h2>
               <p className="mt-2 text-muted">
                 I&apos;ll explain things the {profile.style.toLowerCase()} way, at a {profile.pace.toLowerCase()} pace.
@@ -83,7 +84,7 @@ export default function Chat({
 
           {messages.map((m) => (
             <div key={m.id} className={`flex gap-3 ${m.role === "user" ? "justify-end" : ""}`}>
-              {m.role !== "user" && <div className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-saffron/15">🪔</div>}
+              {m.role !== "user" && <Logo size={32} className="mt-1" />}
               <div
                 className={`max-w-[85%] rounded-2xl px-4 py-2.5 ${
                   m.role === "user" ? "bg-terracotta text-white" : "prose-amma border border-line bg-paper"

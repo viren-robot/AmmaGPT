@@ -13,6 +13,7 @@ import type { Access } from "@/lib/billing";
 import type { Note } from "@/lib/profile";
 import { useLearner } from "@/lib/store";
 import UserMenu from "./UserMenu";
+import Logo from "@/components/Logo";
 
 export type SessionUser = { id: string; name: string; email: string | null; image: string | null };
 
@@ -47,7 +48,7 @@ export default function LearnApp({ user, access }: { user: SessionUser; access: 
       <header className="border-b border-line bg-paper/80 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3">
           <Link href="/" className="flex items-center gap-2">
-            <span className="text-2xl">🪔</span>
+            <Logo size={34} />
             <span className="hidden font-serif text-xl font-semibold md:inline">AmmaGPT</span>
           </Link>
           <nav className="ml-auto flex gap-0.5 sm:gap-1">

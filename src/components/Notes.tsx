@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { NOTE_BODY_MAX, type Note, type Profile } from "@/lib/profile";
+import Logo from "@/components/Logo";
 
 type Props = {
   notes: Note[];
@@ -106,7 +107,7 @@ export default function Notes({ notes, profile, addNote, updateNote, deleteNote,
       <section className={`${open ? "flex" : "hidden md:flex"} min-w-0 flex-1 flex-col`}>
         {!open ? (
           <div className="m-auto max-w-sm p-6 text-center text-muted">
-            <div className="text-5xl">🪔</div>
+            <Logo size={72} className="mx-auto" />
             <p className="mt-3">Pick a note, or start a new one. Ask Amma about any note, or turn it into a quiz or flashcards.</p>
           </div>
         ) : (
