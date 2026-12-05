@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Paywall, TrialBanner, useBilling } from "@/components/Billing";
 import Chat from "@/components/Chat";
 import Flashcards from "@/components/Flashcards";
+import Mun from "@/components/Mun";
 import Notes from "@/components/Notes";
 import ProfileForm from "@/components/Onboarding";
 import Quiz from "@/components/Quiz";
@@ -22,6 +23,7 @@ const TABS = [
   { id: "notes", label: "Notes", icon: "📒" },
   { id: "quiz", label: "Quiz", icon: "📝" },
   { id: "cards", label: "Flashcards", icon: "🃏" },
+  { id: "mun", label: "MUN", icon: "🌍" },
   { id: "me", label: "Progress", icon: "🌱" },
   { id: "settings", label: "Settings", icon: "⚙️" },
 ] as const;
@@ -76,9 +78,13 @@ export default function LearnApp({ user, access }: { user: SessionUser; access: 
 
       <main className="min-h-0 flex-1 overflow-y-auto">
         {/* Chat stays mounted so the conversation survives tab switches. */}
-        {locked && (tab === "learn" || tab === "quiz" || tab === "cards") && <Paywall billing={billing} />}
+        {locked && (tab === "learn" || tab === "quiz" || tab === "cards" || tab === "mun") && <Paywall billing={billing} />}
         <div className={tab === "learn" && !locked ? "h-full" : "hidden"}>
           <Chat key={chat.key} profile={profile} progress={progress} notes={notes} initialPrompt={chat.prompt} onTopic={addTopic} />
+        </div>
+        {/* MUN stays mounted so a drafted speech survives tab switches. */}
+        <div className={tab === "mun" && !locked ? "" : "hidden"}>
+          <Mun profile={profile} progress={progress} onTopic={addTopic} />
         </div>
         {tab === "notes" && (
           <Notes

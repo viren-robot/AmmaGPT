@@ -15,6 +15,7 @@ Until Google sign-in is configured, the homepage stays up and the app pages show
 - **Learn**: chat with Amma about any subject. Answers match your level, pace and learning style, use your interests for examples (cricket, cooking, space…), and come in your chosen language.
 - **Quiz**: quizzes on any topic, pitched at your level, with kind explanations for every answer.
 - **Flashcards**: flip cards with memory hooks drawn from what you love.
+- **MUN mode**: enter your committee, country and agenda, and upload your research guide (PDF or text). Amma drafts an opening speech timed to your speaking slot and a resolution in UN format (preambulatory and operative clauses), plus key facts, likely points of information with replies, and a practice timer. It's a draft to learn from and rewrite in your own words.
 - **Sign in with Google**: every learner signs in with their Google account (OAuth 2.0), so a family can share one device and each person keeps their own profile and progress.
 - **Notes**: write notes (Markdown supported) and find them anytime with search and subject filters. Amma reads your notes in every chat, so you can ask "what did I write about photosynthesis?", and each note has **Ask Amma**, **Quiz me** and **Flashcards** buttons.
 - **Settings**: your name, grade, school, board, city and subjects, plus how you like to learn. Amma follows your grade and board's syllabus. Also: your Google account, sign out, download or erase your data.
