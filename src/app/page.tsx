@@ -14,7 +14,7 @@ const isSignedIn = cache(async () => {
   return Boolean((await auth())?.user);
 });
 
-const START = { href: authEnabled ? "/sign-in" : "#get-started", label: billingEnabled ? "Try it free for a day" : "Start learning — it's free" };
+const START = { href: authEnabled ? "/sign-in" : "#get-started", label: "Start learning — it's just ₹99" };
 const PRICING = "1 day free, then ₹99/month. Cancel anytime.";
 const CONTINUE = { href: "/learn", label: "Continue learning →" };
 
