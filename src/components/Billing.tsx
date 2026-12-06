@@ -149,7 +149,10 @@ export function Paywall({ billing }: { billing: Billing }) {
           <li>🔓 Cancel anytime from Settings</li>
         </ul>
         <SubscribeButton billing={billing} className="mt-5 w-full py-3" />
-        <p className="mt-2 text-center text-xs text-muted">Pay with UPI, Google Pay, PhonePe, cards or net banking. Renews monthly.</p>
+        <p className="mt-2 text-center text-xs text-muted">
+          Pay with UPI, Google Pay, PhonePe, cards or net banking. Renews monthly. By subscribing you agree to our{" "}
+          <a href="/terms" target="_blank" className="underline">Terms</a> and <a href="/refunds" target="_blank" className="underline">Refund policy</a>.
+        </p>
       </div>
       {billing.error && <p className="mt-4 text-sm text-terracotta">{billing.error}</p>}
       <p className="mt-6 text-sm text-muted">You can still read and write your notes, and see your progress.</p>

@@ -48,3 +48,9 @@ body {
 .flip.flipped .flip-inner { transform: rotateY(180deg); }
 .flip-face { backface-visibility: hidden; }
 .flip-back { transform: rotateY(180deg); }
+
+/* Policy pages */
+.legal h2 { font-family: var(--font-serif); font-size: 1.35rem; font-weight: 600; margin-top: 2rem; }
+.legal ul { list-style: disc; padding-left: 1.4rem; }
+.legal li { margin: 0.3rem 0; }
+.legal a { color: var(--terracotta); text-decoration: underline; }

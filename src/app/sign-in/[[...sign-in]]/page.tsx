@@ -5,6 +5,7 @@ import { signInWithGoogle } from "@/app/actions";
 import { auth } from "@/auth";
 import AuthShell from "@/components/AuthShell";
 import { authEnabled } from "@/lib/auth-config";
+import Link from "next/link";
 
 const ERRORS: Record<string, string> = {
   AccessDenied: "Google sign-in was cancelled or not allowed.",
@@ -30,7 +31,9 @@ async function SignInCard({ searchParams }: { searchParams: PageProps<"/sign-in/
           Continue with Google
         </button>
       </form>
-      <p className="mt-6 text-xs text-muted">New here? Signing in with Google creates your free account. We only use your name, email and photo.</p>
+      <p className="mt-6 text-xs text-muted">New here? Signing in with Google creates your free account. We only use your name, email and photo. By continuing you agree to our{" "}
+        <Link href="/terms" className="underline">Terms</Link> and <Link href="/privacy" className="underline">Privacy policy</Link>.
+      </p>
     </div>
   );
 }

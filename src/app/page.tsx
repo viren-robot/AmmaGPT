@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { cache, Suspense } from "react";
 import { authEnabled } from "@/lib/auth-config";
 import { billingEnabled } from "@/lib/billing";
+import { SiteFooter } from "@/components/LegalPage";
 import Logo from "@/components/Logo";
 
 // The page is prerendered; only the sign-in-aware buttons are rendered per request.
@@ -216,12 +217,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
         )}
       </section>
 
-      <footer className="border-t border-line py-8 text-center text-sm text-muted">
-        <p>
-          <span className="font-serif font-semibold text-ink">AmmaGPT</span> · Learning, made just for you · © 2026
-        </p>
-        <p className="mt-1">AmmaGPT can make mistakes. Check important facts with a teacher or textbook.</p>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }
