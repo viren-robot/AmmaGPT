@@ -44,6 +44,7 @@ export default function ProfileForm({
       }}
     >
       <Section title="About you" settings={settings}>
+        <PrivacyNote />
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Name *">
             <input className={input} required maxLength={60} value={p.name} onChange={(e) => set("name", e.target.value)} placeholder="What should Amma call you?" />
@@ -149,6 +150,19 @@ function Section({ title, settings, children }: { title: string; settings: boole
       <h2 className={settings ? "font-serif text-xl font-semibold" : "font-serif text-lg font-semibold text-terracotta"}>{title}</h2>
       {children}
     </section>
+  );
+}
+
+function PrivacyNote() {
+  return (
+    <div className="flex gap-3 rounded-2xl border border-leaf/30 bg-leaf/10 px-4 py-3 text-sm">
+      <span className="text-lg" aria-hidden>🔒</span>
+      <p>
+        <b>Your details stay with you.</b> Everything you fill in here is saved only on this device, not on our servers. It&apos;s
+        never sold, shared or shown to anyone. When you ask Amma something, it&apos;s sent along with your question to the AI, only to
+        tailor that answer. You can change or erase it anytime in Settings.
+      </p>
+    </div>
   );
 }
 
