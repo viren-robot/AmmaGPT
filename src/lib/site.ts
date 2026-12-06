@@ -1,5 +1,5 @@
 /** The public address of the website, used in the sitemap and robots.txt. */
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://ammagpt-bluelinestudio.vercel.app").replace(/\/$/, "");
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://ammagpt.com").replace(/\/$/, "");
 
 /** Who runs AmmaGPT and how to reach them; shown on the Contact and policy pages. Set these in Vercel. */
 export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "support@ammagpt.example";
