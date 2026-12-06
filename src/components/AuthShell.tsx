@@ -8,7 +8,7 @@ export default function AuthShell({ children }: { children: React.ReactNode }) {
         <Link href="/" className="inline-block"><Logo size={96} /></Link>
         <h1 className="font-serif text-5xl font-semibold leading-tight">Learning, made just for you.</h1>
         <p className="max-w-md text-lg text-white/85">
-          AmmaGPT is a patient tutor who teaches the way a loving mother would, shaping every lesson, quiz and flashcard around who you are.
+          AmmaGPT is personalised to your curriculum, and teaches the way a loving mother would, shaping every lesson, quiz and flashcard around who you are.
         </p>
       </section>
       <section className="flex flex-col items-center justify-center gap-6 p-6">

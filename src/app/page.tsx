@@ -113,8 +113,8 @@ export default function Home({ searchParams }: PageProps<"/">) {
             Learning, the way <span className="text-terracotta">Amma</span> would teach you.
           </h1>
           <p className="mt-5 max-w-xl text-lg text-muted">
-            AmmaGPT is a patient, encouraging tutor that shapes every lesson, quiz and flashcard around who you are: your level, your pace, your
-            interests and your language.
+            AmmaGPT is personalised to your curriculum. It follows your grade and board (CBSE, ICSE, State board, IB and more) and shapes every
+            lesson, quiz and flashcard around who you are: your level, your pace, your interests and your language.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Suspense fallback={<Link href={START.href} className={HERO_BTN}>{START.label}</Link>}>
