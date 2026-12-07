@@ -57,7 +57,7 @@ const BENEFITS = [
   { icon: "🎯", title: "Finds weak spots early", body: "Quick quizzes show exactly which topics your child is struggling with. Amma then spends more time there, before it shows up in exam marks." },
   { icon: "🧠", title: "Real understanding, not rote learning", body: "Concepts are explained with examples from what your child loves (cricket, cooking, games) and checked with a question, so the idea truly clicks." },
   { icon: "✏️", title: "Guides homework, doesn't do it", body: "Amma teaches the method step by step and lets your child try each step, so they learn to solve it themselves rather than copying an answer." },
-  { icon: "💛", title: "Builds confidence", body: "Patient, encouraging and never scolding. Children who are shy to ask questions in class can ask Amma anything, as many times as they need." },
+  { icon: "💛", title: "Builds confidence", body: "Kind, encouraging and never scolding. Children who are shy to ask questions in class can ask Amma anything, as many times as they need." },
   { icon: "🕘", title: "Help whenever they study", body: "Late-evening doubts, weekend revision, the night before a test: Amma is there 24×7, in English, Hindi, Tamil, Telugu and many more languages." },
 ];
 
@@ -126,7 +126,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
         <div>
           <p className="mb-4 inline-block rounded-full bg-saffron/15 px-3 py-1 text-sm font-semibold text-terracotta">For parents who want their child to do better at school</p>
           <h1 className="font-serif text-5xl font-semibold leading-[1.05] md:text-6xl">
-            A patient home tutor for your child, <span className="text-terracotta">every evening.</span>
+            A home tutor for your child, <span className="text-terracotta">every evening.</span>
           </h1>
           <p className="mt-5 max-w-xl text-lg text-muted">
             AmmaGPT is personalised to your child&apos;s curriculum. It follows their grade and board (CBSE, ICSE, State boards, IB, IGCSE), explains every topic the way{" "}
