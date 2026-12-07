@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Privacy policy · AmmaGPT" };
 
 export default function Privacy() {
   return (
-    <LegalPage title="Privacy policy" updated="6 December 2026">
+    <LegalPage title="Privacy policy" updated="7 December 2026">
       <p>
         {OPERATOR_NAME} runs AmmaGPT. We collect as little as we can, and we never sell your data or use it for advertising. This page explains
         exactly what happens to your information.
@@ -15,7 +15,8 @@ export default function Privacy() {
       <h2>What we collect, and where it lives</h2>
       <ul>
         <li><b>Your Google account:</b> when you sign in, Google tells us your name, email address and profile photo. These are kept in a secure sign-in cookie in your browser. We use them to show your account and keep your work separate from others on the same device.</li>
-        <li><b>Your profile, notes and progress:</b> the details you fill in (name, grade, school, board, city, subjects, interests, goals), your notes, and your quiz history are saved only in your browser on your device. They are not stored on our servers.</li>
+        <li><b>Your profile and progress:</b> the details you fill in (name, grade, school, board, city, subjects, interests, goals) and your quiz history are saved only in your browser on your device. They are not stored on our servers.</li>
+        <li><b>Your notes:</b> notes you write are saved to your account in our database, so you can open them on any device you sign in on. A copy is also kept in your browser so they work offline. Only you can see them. Deleting a note, or erasing everything in Settings, deletes it from our database too.</li>
         <li><b>Questions you ask:</b> when you chat, make a quiz or flashcards, or use MUN mode, your question is sent to our server together with your profile, notes and progress (and any research guide you upload), so the AI can tailor the answer. We pass it to the AI provider and do not keep it.</li>
         <li><b>Subscription records:</b> to run the free day and subscription, we store your account ID, when your free day started, and your Razorpay subscription ID and status. Nothing from your profile or notes is stored there.</li>
         <li><b>Technical logs:</b> our hosting provider keeps short-lived server logs (for example, which pages were requested and errors) to keep the service working and secure.</li>
@@ -27,14 +28,14 @@ export default function Privacy() {
         <li><b>Google</b>: sign-in.</li>
         <li><b>Anthropic</b>: the AI that writes Amma&apos;s answers. It receives your question with your profile and notes to tailor the answer. Under Anthropic&apos;s commercial terms, this data is not used to train its models.</li>
         <li><b>Razorpay</b>: payments. Razorpay collects your payment details directly; we never see your card, UPI or bank details.</li>
-        <li><b>Vercel</b> (hosting) and <b>Upstash</b> (the database for subscription records).</li>
+        <li><b>Vercel</b>: hosting, and our Redis database (for your notes and subscription records), provided through Vercel&apos;s marketplace.</li>
       </ul>
       <p>We share information with authorities only if the law requires it.</p>
 
       <h2>Your choices</h2>
       <ul>
         <li>Change your details anytime in Settings.</li>
-        <li>Download a copy of your data, or erase it, from Settings → Your data. Signing out and clearing your browser&apos;s site data also removes it from that device.</li>
+        <li>Download a copy of your data, or erase it, from Settings → Your data. Erasing deletes your notes from your account as well as this device. Clearing your browser&apos;s site data removes the copy on that device only.</li>
         <li>To delete your subscription records, cancel your subscription and email us.</li>
       </ul>
 

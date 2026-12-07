@@ -1,6 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { Redis } from "@upstash/redis";
-import { createClient } from "redis";
+import { redisEnabled, store } from "./redis";
 
 /*
  * Free day, then ₹99/month via Razorpay Subscriptions.
@@ -8,60 +7,16 @@ import { createClient } from "redis";
  * Billing switches on only when Razorpay and Redis are both configured; until then AmmaGPT is free.
  */
 
-// Either a Redis connection URL (redis://… — what Vercel's Redis integration adds) or Upstash's REST URL + token.
-const REDIS_TCP_URL = process.env.KV_REDIS_URL || process.env.REDIS_URL || process.env.KV_URL;
-const REDIS_URL = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
-const REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
-const hasRedis = Boolean(REDIS_TCP_URL || (REDIS_URL && REDIS_TOKEN));
 const KEY_ID = process.env.RAZORPAY_KEY_ID;
 const KEY_SECRET = process.env.RAZORPAY_KEY_SECRET;
 const PLAN_ID = process.env.RAZORPAY_PLAN_ID;
 
-export const billingEnabled = Boolean(hasRedis && KEY_ID && KEY_SECRET && PLAN_ID);
+export const billingEnabled = Boolean(redisEnabled && KEY_ID && KEY_SECRET && PLAN_ID);
 export const TRIAL_MS = 24 * 60 * 60 * 1000;
 const GRACE_MS = 24 * 60 * 60 * 1000; // a renewal charge can land a little after the period ends
 const RECHECK_MS = 5 * 60 * 1000;
 
-/** The three hash commands billing needs, over whichever Redis is configured. */
-type Store = {
-  hsetnx: (key: string, field: string, value: string) => Promise<unknown>;
-  hgetall: (key: string) => Promise<Record<string, unknown> | null>;
-  hset: (key: string, values: Record<string, string>) => Promise<unknown>;
-};
-
-// Reuse one TCP connection per server instance (Fluid Compute keeps instances warm).
-const connectTcp = () =>
-  createClient({ url: REDIS_TCP_URL })
-    .on("error", (e) => console.error("redis:", e))
-    .connect();
-type TcpClient = Awaited<ReturnType<typeof connectTcp>>;
-const g = globalThis as unknown as { __ammaRedis?: Promise<TcpClient> };
-function tcp(): Promise<TcpClient> {
-  if (!g.__ammaRedis)
-    g.__ammaRedis = connectTcp().catch((e) => {
-      g.__ammaRedis = undefined; // retry on the next request
-      throw e;
-    });
-  return g.__ammaRedis;
-}
-
-function makeStore(): Store | null {
-  if (!billingEnabled) return null;
-  if (REDIS_TCP_URL)
-    return {
-      hsetnx: async (k, f, v) => (await tcp()).hSetNX(k, f, v),
-      hgetall: async (k) => (await tcp()).hGetAll(k),
-      hset: async (k, v) => (await tcp()).hSet(k, v),
-    };
-  const r = new Redis({ url: REDIS_URL!, token: REDIS_TOKEN! });
-  return {
-    hsetnx: (k, f, v) => r.hsetnx(k, f, v),
-    hgetall: (k) => r.hgetall<Record<string, unknown>>(k),
-    hset: (k, v) => r.hset(k, v),
-  };
-}
-
-const redis = makeStore();
+const redis = billingEnabled ? store : null;
 
 type BillingRecord = { trialStart: number; subId?: string; paidUntil?: number; status?: string; checkedAt?: number };
 

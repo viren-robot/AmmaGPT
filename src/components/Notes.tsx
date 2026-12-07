@@ -3,10 +3,12 @@ import { useMemo, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { NOTE_BODY_MAX, type Note, type Profile } from "@/lib/profile";
+import type { NotesSync } from "@/lib/store";
 import Logo from "@/components/Logo";
 
 type Props = {
   notes: Note[];
+  sync: NotesSync;
   profile: Profile;
   addNote: (subject?: string) => string;
   updateNote: (id: string, patch: Partial<Omit<Note, "id">>) => void;
@@ -19,7 +21,7 @@ type Props = {
 const when = (t: number) =>
   new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
-export default function Notes({ notes, profile, addNote, updateNote, deleteNote, onAsk, onQuiz, onCards }: Props) {
+export default function Notes({ notes, sync, profile, addNote, updateNote, deleteNote, onAsk, onQuiz, onCards }: Props) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [subject, setSubject] = useState("");
@@ -48,6 +50,7 @@ export default function Notes({ notes, profile, addNote, updateNote, deleteNote,
             <h2 className="font-serif text-2xl font-semibold">My notes</h2>
             <button onClick={create} className="rounded-full bg-terracotta px-4 py-1.5 text-sm font-semibold text-white">＋ New</button>
           </div>
+          <SyncStatus sync={sync} />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -180,7 +183,7 @@ export default function Notes({ notes, profile, addNote, updateNote, deleteNote,
                   />
                 )}
                 <p className="mt-2 text-xs text-muted">
-                  Saved automatically · {open.body.trim() ? open.body.trim().split(/\s+/).length : 0} words · {when(open.updatedAt)}
+                  {sync === "local" ? "Saved on this device" : sync === "error" ? "Saved on this device, not yet in your account" : "Saved to your account"} · {open.body.trim() ? open.body.trim().split(/\s+/).length : 0} words · {when(open.updatedAt)}
                 </p>
               </div>
             </div>
@@ -189,6 +192,16 @@ export default function Notes({ notes, profile, addNote, updateNote, deleteNote,
       </section>
     </div>
   );
+}
+
+function SyncStatus({ sync }: { sync: NotesSync }) {
+  const label = {
+    local: "📱 Saved on this device",
+    syncing: "☁️ Saving to your account…",
+    saved: "☁️ Saved to your account, on every device",
+    error: "⚠️ Couldn't reach your account. Saved here; retrying…",
+  }[sync];
+  return <p className={`text-xs ${sync === "error" ? "text-terracotta" : "text-muted"}`}>{label}</p>;
 }
 
 function ActionButton({ disabled, onClick, children }: { disabled?: boolean; onClick: () => void; children: React.ReactNode }) {

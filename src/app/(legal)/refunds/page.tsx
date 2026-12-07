@@ -14,7 +14,7 @@ export default function Refunds() {
       <ul>
         <li>Cancel anytime from <b>Settings → Subscription → Cancel subscription</b>. No questions asked.</li>
         <li>Your subscription stops renewing, and you keep full access until the end of the month you&apos;ve already paid for.</li>
-        <li>Your notes, progress and settings stay on your device after you cancel.</li>
+        <li>Your notes stay in your account, and your progress and settings stay on your device, after you cancel.</li>
       </ul>
 
       <h2>Refunds</h2>

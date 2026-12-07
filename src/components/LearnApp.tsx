@@ -89,6 +89,7 @@ export default function LearnApp({ user, access }: { user: SessionUser; access: 
         {tab === "notes" && (
           <Notes
             notes={notes}
+            sync={learner.notesSync}
             profile={profile}
             addNote={learner.addNote}
             updateNote={learner.updateNote}

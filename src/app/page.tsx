@@ -88,7 +88,7 @@ const FAQS = [
   },
   { q: "Which classes and boards does it cover?", a: "From primary school to Class 12 and beyond, for CBSE, ICSE, State boards, IB and IGCSE. Your child picks their grade, board and subjects, and Amma follows that syllabus." },
   { q: "How can I see how my child is doing?", a: "Open the Progress page on your child's account to see the topics they've studied, every quiz they've taken with scores, and their average score." },
-  { q: "Is it safe and private?", a: "Your child's profile, notes and progress are saved only on your device, not on our servers. We never sell data or show ads. Questions are sent to our AI provider only to write Amma's answers. Read our privacy policy for the full details." },
+  { q: "Is it safe and private?", a: "Your child's notes are saved securely to their account so they're available on any device; their profile and progress stay on your device. We never sell data or show ads, and you can erase everything from Settings anytime. Questions are sent to our AI provider only to write Amma's answers. Read our privacy policy for the full details." },
   { q: "How much does it cost?", a: "The first day is free. After that it's ₹99 a month (about ₹3 a day) for every subject. Cancel anytime from Settings, with no questions asked." },
   { q: "Can it make mistakes?", a: "Like any AI, it occasionally can. Amma is told to say when she isn't sure, and we suggest checking important facts with your child's teacher or textbook." },
 ];
@@ -230,7 +230,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
           free for a day, then it&apos;s ₹99 a month. Cancel anytime.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2 text-sm">
-          {["🔒 Data stays on your device", "🚫 No ads", "↩️ Cancel anytime", "🗣️ Many Indian languages"].map((t) => (
+          {["🔒 Private, never sold", "🚫 No ads", "↩️ Cancel anytime", "🗣️ Many Indian languages"].map((t) => (
             <span key={t} className="rounded-full border border-line bg-paper px-3 py-1.5">{t}</span>
           ))}
         </div>
