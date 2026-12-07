@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/session";
 
 const bodySchema = z.object({ plan: z.enum(["half", "year"]) });
 
-/** Create a Razorpay order for a 6-month (₹499) or 1-year (₹999) pass. */
+/** Create a Razorpay order for a 6-month (₹499) or 1-year (₹899) pass. */
 export async function POST(req: Request) {
   const u = await requireUser();
   if ("error" in u) return u.error;

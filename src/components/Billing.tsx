@@ -7,7 +7,7 @@ import type { SessionUser } from "./LearnApp";
 import Logo from "@/components/Logo";
 
 export const PRICE = "₹99/month";
-export const PRICE_LINE = "₹99/month · ₹499 for 6 months · ₹999 a year";
+export const PRICE_LINE = "₹99/month · ₹499 for 6 months · ₹899 a year";
 
 type RazorpayResponse = { razorpay_payment_id: string; razorpay_signature: string; razorpay_subscription_id?: string; razorpay_order_id?: string };
 type RazorpayCheckout = { open: () => void; on: (event: string, cb: (r: { error?: { description?: string } }) => void) => void };

@@ -26,7 +26,7 @@ export default function Terms() {
           <ul>
             <li><b>Monthly:</b> ₹99 per month, charged in advance and renewed automatically each month until you cancel.</li>
             <li><b>6 months:</b> ₹499, paid once. Gives 6 months of access. Does not renew automatically.</li>
-            <li><b>1 year:</b> ₹999, paid once. Gives 12 months of access. Does not renew automatically.</li>
+            <li><b>1 year:</b> ₹899, paid once. Gives 12 months of access. Does not renew automatically.</li>
           </ul>
         </li>
         <li>A 6-month or 1-year pass bought during the free week starts when the free week ends. Buying another pass adds its time to the end of your current paid period.</li>

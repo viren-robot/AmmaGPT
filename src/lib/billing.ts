@@ -6,7 +6,7 @@ export { PLANS, type PlanId, type PrepaidPlan };
 
 /*
  * Free week (once per account), then either ₹99/month (Razorpay Subscription, auto-renews)
- * or a one-time prepaid pass: ₹499 for 6 months or ₹999 for a year (Razorpay Orders, no renewal).
+ * or a one-time prepaid pass: ₹499 for 6 months or ₹899 for a year (Razorpay Orders, no renewal).
  * Each learner's billing record lives in Redis under `billing:<userId>`.
  * Billing switches on only when Razorpay and Redis are both configured; until then AmmaGPT is free.
  */
