@@ -129,7 +129,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
             A patient home tutor for your child, <span className="text-terracotta">every evening.</span>
           </h1>
           <p className="mt-5 max-w-xl text-lg text-muted">
-            AmmaGPT is personalised to your child&apos;s curriculum. It follows their grade and board, explains every topic the way{" "}
+            AmmaGPT is personalised to your child&apos;s curriculum. It follows their grade and board (CBSE, ICSE, State boards, IB, IGCSE), explains every topic the way{" "}
             <i>they</i> understand, spots the topics they find hard with quick quizzes, and helps them revise until it clicks. So they walk into
             class confident, and into exams prepared.
           </p>
@@ -264,7 +264,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
         <Logo size={96} className="mx-auto" />
         <h2 className="mt-4 font-serif text-4xl font-semibold">Give your child a head start this term.</h2>
         <p className="mx-auto mt-3 max-w-xl text-muted">
-          Sign in with Google, tell Amma your child&apos;s grade, board and interests, and they can start learning in under a minute.
+          Sign in with Google, tell Amma your child&apos;s grade, board (CBSE, ICSE, State boards, IB, IGCSE) and interests, and they can start learning in under a minute.
         </p>
         {billingEnabled && <p className="mt-2 font-semibold text-terracotta">{PRICING}</p>}
         {authEnabled ? (
