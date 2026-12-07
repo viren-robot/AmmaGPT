@@ -52,30 +52,45 @@ async function SetupBanner({ searchParams }: { searchParams: PageProps<"/">["sea
 const HERO_BTN = "rounded-xl bg-terracotta px-6 py-3.5 font-semibold text-white transition hover:brightness-110";
 const CLOSE_BTN = "mt-8 inline-block rounded-xl bg-terracotta px-8 py-4 font-semibold text-white transition hover:brightness-110";
 
-const FEATURES = [
-  { icon: "💬", title: "Learn by chatting", body: "Ask about anything. Amma explains at your level, in your style, with examples from the things you love." },
-  { icon: "📝", title: "Quizzes for your level", body: "Five quick questions on any topic, with a kind explanation for every answer, right or wrong." },
-  { icon: "🃏", title: "Flashcards that stick", body: "Memory hooks built from your interests, so a cricket fan remembers fractions as runs and overs." },
-  { icon: "🌱", title: "It remembers you", body: "Your quiz scores shape the next lesson. Amma spends more time where you struggle and builds on what you know." },
+const BENEFITS = [
+  { icon: "📚", title: "Follows your child's syllabus", body: "Set their grade and board once (CBSE, ICSE, State board, IB or IGCSE) and every explanation, quiz and revision card matches what they're studying in class." },
+  { icon: "🎯", title: "Finds weak spots early", body: "Quick quizzes show exactly which topics your child is struggling with. Amma then spends more time there, before it shows up in exam marks." },
+  { icon: "🧠", title: "Real understanding, not rote learning", body: "Concepts are explained with examples from what your child loves (cricket, cooking, games) and checked with a question, so the idea truly clicks." },
+  { icon: "✏️", title: "Guides homework, doesn't do it", body: "Amma teaches the method step by step and lets your child try each step, so they learn to solve it themselves rather than copying an answer." },
+  { icon: "💛", title: "Builds confidence", body: "Patient, encouraging and never scolding. Children who are shy to ask questions in class can ask Amma anything, as many times as they need." },
+  { icon: "🕘", title: "Help whenever they study", body: "Late-evening doubts, weekend revision, the night before a test: Amma is there 24×7, in English, Hindi, Tamil, Telugu and many more languages." },
 ];
 
-const STEPS = [
-  { n: "1", title: "Tell Amma about you", body: "Your level, pace, interests, goals, what you find hard, and the language you want answers in." },
-  { n: "2", title: "Ask anything", body: "Homework, exam revision, or something you are curious about. Every answer is shaped for you." },
-  { n: "3", title: "Practise and grow", body: "Take quizzes, flip flashcards, and watch your progress. Amma adjusts as you improve." },
+const EVENING = [
+  { n: "1", title: "Clear today's doubts", body: "Your child asks about anything from class they didn't understand. Amma explains it simply, at their level, and checks they've got it." },
+  { n: "2", title: "Practise with a quick quiz", body: "Five questions on the topic, pitched at the right level, with a kind explanation for every answer, right or wrong." },
+  { n: "3", title: "Revise before tests", body: "Flashcards with memory hooks, and quizzes made straight from their own class notes, so revision is quick and focused." },
+  { n: "4", title: "You see the progress", body: "The Progress page shows topics studied, every quiz score and their average, so you know where they stand." },
 ];
 
 const LEARNERS = [
   {
-    who: "Arjun, 11 · loves cricket · stories",
+    who: "Arjun, Class 6 · loves cricket · learns best with stories",
     reply:
       "Imagine Virat Kohli scores 40 runs, and half of them come from boundaries. That \"half\" is a fraction: ½ of 40 = 20 runs. The bottom number says how many equal parts the innings is split into; the top says how many parts we are talking about. 🏏 Quick check: what is ¼ of 40 runs?",
   },
   {
-    who: "Meera, 16 · loves cooking · short & to the point",
+    who: "Meera, Class 10 · loves cooking · likes it short and to the point",
     reply:
       "A fraction = part ÷ whole. ¾ cup of flour means the cup is split into 4 equal parts and you use 3. To compare ⅔ and ¾, use a common denominator: 8/12 vs 9/12, so ¾ is bigger. Try: which is more, ⅗ or ⅔?",
   },
+];
+
+const FAQS = [
+  {
+    q: "Will it just do my child's homework for them?",
+    a: "No. Amma is built to teach: she explains the method step by step, asks your child to try each step, and checks their understanding with questions. She gives a full worked answer only when your child asks her to check their work or is stuck after trying.",
+  },
+  { q: "Which classes and boards does it cover?", a: "From primary school to Class 12 and beyond, for CBSE, ICSE, State boards, IB and IGCSE. Your child picks their grade, board and subjects, and Amma follows that syllabus." },
+  { q: "How can I see how my child is doing?", a: "Open the Progress page on your child's account to see the topics they've studied, every quiz they've taken with scores, and their average score." },
+  { q: "Is it safe and private?", a: "Your child's profile, notes and progress are saved only on your device, not on our servers. We never sell data or show ads. Questions are sent to our AI provider only to write Amma's answers. Read our privacy policy for the full details." },
+  { q: "How much does it cost?", a: "The first day is free. After that it's ₹99 a month (about ₹3 a day) for every subject. Cancel anytime from Settings, with no questions asked." },
+  { q: "Can it make mistakes?", a: "Like any AI, it occasionally can. Amma is told to say when she isn't sure, and we suggest checking important facts with your child's teacher or textbook." },
 ];
 
 export default function Home({ searchParams }: PageProps<"/">) {
@@ -91,8 +106,9 @@ export default function Home({ searchParams }: PageProps<"/">) {
           <span className="font-serif text-xl font-semibold">AmmaGPT</span>
         </Link>
         <nav className="ml-auto flex items-center gap-5 text-sm font-semibold">
-          <a href="#how" className="hidden text-muted hover:text-ink sm:inline">How it works</a>
-          <a href="#features" className="hidden text-muted hover:text-ink sm:inline">Features</a>
+          <a href="#why" className="hidden text-muted hover:text-ink sm:inline">Why AmmaGPT</a>
+          <a href="#how" className="hidden text-muted hover:text-ink md:inline">How it works</a>
+          <a href="#faq" className="hidden text-muted hover:text-ink md:inline">Questions</a>
           <Suspense
             fallback={
               <Link href={START.href} className="rounded-full bg-terracotta px-4 py-2 text-white">
@@ -108,54 +124,92 @@ export default function Home({ searchParams }: PageProps<"/">) {
       {/* Hero */}
       <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-20 pt-10 md:grid-cols-[1.1fr_1fr] md:pt-16">
         <div>
-          <p className="mb-4 inline-block rounded-full bg-saffron/15 px-3 py-1 text-sm font-semibold text-terracotta">An AI tutor made just for you</p>
+          <p className="mb-4 inline-block rounded-full bg-saffron/15 px-3 py-1 text-sm font-semibold text-terracotta">For parents who want their child to do better at school</p>
           <h1 className="font-serif text-5xl font-semibold leading-[1.05] md:text-6xl">
-            Learning, the way <span className="text-terracotta">Amma</span> would teach you.
+            A patient home tutor for your child, <span className="text-terracotta">every evening.</span>
           </h1>
           <p className="mt-5 max-w-xl text-lg text-muted">
-            AmmaGPT is personalised to your curriculum. It follows your grade and board (CBSE, ICSE, State board, IB and more) and shapes every
-            lesson, quiz and flashcard around who you are: your level, your pace, your interests and your language.
+            AmmaGPT is personalised to your child&apos;s curriculum. It follows their grade and board, explains every topic the way{" "}
+            <i>they</i> understand, spots the topics they find hard with quick quizzes, and helps them revise until it clicks. So they walk into
+            class confident, and into exams prepared.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Suspense fallback={<Link href={START.href} className={HERO_BTN}>{START.label}</Link>}>
               <PrimaryButton className={HERO_BTN} />
             </Suspense>
             <a href="#see" className="rounded-xl border border-line bg-paper px-6 py-3.5 font-semibold transition hover:border-saffron">
-              See how it adapts
+              See how it teaches
             </a>
           </div>
           <p className="mt-4 text-sm text-muted">
-            {billingEnabled && <><b className="text-ink">{PRICING}</b> · </>}Works in English, Hindi, Tamil, Telugu and many more.
+            {billingEnabled && <><b className="text-ink">{PRICING}</b> · </>}CBSE · ICSE · State boards · IB · IGCSE
           </p>
         </div>
 
         <div className="relative">
           <div className="absolute -inset-4 -z-10 rounded-[2.5rem] bg-saffron/10" />
           <div className="space-y-3 rounded-3xl border border-line bg-paper p-5 shadow-sm">
-            <div className="ml-auto max-w-[80%] rounded-2xl bg-terracotta px-4 py-2.5 text-white">Why does the moon change shape?</div>
+            <div className="ml-auto max-w-[80%] rounded-2xl bg-terracotta px-4 py-2.5 text-white">I didn&apos;t understand why the moon changes shape 😕</div>
             <div className="flex gap-2">
               <Logo size={32} className="mt-1" />
               <div className="rounded-2xl border border-line px-4 py-2.5 text-[15px] leading-relaxed">
-                Lovely question, Priya! 🌙 Think of a cricket ball under a single floodlight. The ball is always half-lit, but as you walk around
-                it you see more or less of the bright half. The Moon works the same way as it circles Earth: that&apos;s why we see phases.
+                No problem, Priya, let&apos;s figure it out together! 🌙 Think of a cricket ball under a single floodlight. The ball is always
+                half-lit, but as you walk around it you see more or less of the bright half. The Moon works the same way as it circles Earth.
                 <span className="mt-2 block font-semibold">Can you guess which phase we see when the Moon is between us and the Sun?</span>
               </div>
             </div>
             <div className="flex flex-wrap gap-2 pl-10 text-xs">
-              <span className="rounded-full bg-saffron/15 px-2.5 py-1">Beginner</span>
-              <span className="rounded-full bg-saffron/15 px-2.5 py-1">Stories &amp; analogies</span>
+              <span className="rounded-full bg-saffron/15 px-2.5 py-1">Class 6 · CBSE Science</span>
+              <span className="rounded-full bg-saffron/15 px-2.5 py-1">Learns with stories</span>
               <span className="rounded-full bg-saffron/15 px-2.5 py-1">Loves cricket</span>
             </div>
           </div>
         </div>
       </section>
 
+      {/* Benefits for parents */}
+      <section id="why" className="bg-paper py-20">
+        <div className="mx-auto max-w-6xl px-5">
+          <h2 className="text-center font-serif text-4xl font-semibold">How AmmaGPT helps your child do better at school</h2>
+          <p className="mx-auto mt-3 max-w-2xl text-center text-muted">
+            Every child learns differently. Classrooms can&apos;t always slow down for one child. Amma can.
+          </p>
+          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {BENEFITS.map((f) => (
+              <div key={f.title} className="rounded-3xl border border-line bg-cream p-6">
+                <div className="text-3xl">{f.icon}</div>
+                <h3 className="mt-3 font-serif text-xl font-semibold">{f.title}</h3>
+                <p className="mt-1 text-muted">{f.body}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* A study evening */}
+      <section id="how" className="mx-auto max-w-6xl px-5 py-20">
+        <h2 className="text-center font-serif text-4xl font-semibold">What a study evening with Amma looks like</h2>
+        <div className="mt-10 grid gap-5 md:grid-cols-4">
+          {EVENING.map((s) => (
+            <div key={s.n} className="rounded-3xl border border-line bg-paper p-6">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-terracotta font-serif text-lg font-semibold text-white">{s.n}</div>
+              <h3 className="mt-4 font-serif text-xl font-semibold">{s.title}</h3>
+              <p className="mt-2 text-muted">{s.body}</p>
+            </div>
+          ))}
+        </div>
+        <p className="mt-8 text-center text-muted">
+          Preparing for a debate or Model UN? <b className="text-ink">MUN mode</b> turns a research guide into a speech draft, a resolution and
+          practice questions.
+        </p>
+      </section>
+
       {/* Same question, different learners */}
       <section id="see" className="border-y border-line bg-paper py-20">
         <div className="mx-auto max-w-6xl px-5">
-          <h2 className="text-center font-serif text-4xl font-semibold">One question. Two learners. Two answers.</h2>
+          <h2 className="text-center font-serif text-4xl font-semibold">Same question. Explained the way each child learns.</h2>
           <p className="mx-auto mt-3 max-w-2xl text-center text-muted">
-            Both asked <b className="text-ink">&ldquo;What is a fraction?&rdquo;</b> Here&apos;s how Amma answers each of them.
+            Both children asked <b className="text-ink">&ldquo;What is a fraction?&rdquo;</b> Here&apos;s how Amma answered each of them.
           </p>
           <div className="mt-10 grid gap-5 md:grid-cols-2">
             {LEARNERS.map((l) => (
@@ -168,33 +222,38 @@ export default function Home({ searchParams }: PageProps<"/">) {
         </div>
       </section>
 
-      {/* How it works */}
-      <section id="how" className="mx-auto max-w-6xl px-5 py-20">
-        <h2 className="text-center font-serif text-4xl font-semibold">How it works</h2>
-        <div className="mt-10 grid gap-5 md:grid-cols-3">
-          {STEPS.map((s) => (
-            <div key={s.n} className="rounded-3xl border border-line bg-paper p-6">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-terracotta font-serif text-lg font-semibold text-white">{s.n}</div>
-              <h3 className="mt-4 font-serif text-xl font-semibold">{s.title}</h3>
-              <p className="mt-2 text-muted">{s.body}</p>
-            </div>
+      {/* Value */}
+      <section className="mx-auto max-w-4xl px-5 py-20 text-center">
+        <h2 className="font-serif text-4xl font-semibold">Every subject. Every evening. About ₹3 a day.</h2>
+        <p className="mx-auto mt-3 max-w-2xl text-muted">
+          One simple plan covers maths, science, languages, social studies and more, with unlimited questions, quizzes and revision. Try it
+          free for a day, then it&apos;s ₹99 a month. Cancel anytime.
+        </p>
+        <div className="mt-6 flex flex-wrap justify-center gap-2 text-sm">
+          {["🔒 Data stays on your device", "🚫 No ads", "↩️ Cancel anytime", "🗣️ Many Indian languages"].map((t) => (
+            <span key={t} className="rounded-full border border-line bg-paper px-3 py-1.5">{t}</span>
           ))}
         </div>
       </section>
 
-      {/* Features */}
-      <section id="features" className="bg-paper py-20">
-        <div className="mx-auto max-w-6xl px-5">
-          <h2 className="text-center font-serif text-4xl font-semibold">Everything you need to learn well</h2>
-          <div className="mt-10 grid gap-5 sm:grid-cols-2">
-            {FEATURES.map((f) => (
-              <div key={f.title} className="flex gap-4 rounded-3xl border border-line bg-cream p-6">
-                <div className="text-3xl">{f.icon}</div>
-                <div>
-                  <h3 className="font-serif text-xl font-semibold">{f.title}</h3>
-                  <p className="mt-1 text-muted">{f.body}</p>
-                </div>
-              </div>
+      {/* FAQ */}
+      <section id="faq" className="bg-paper py-20">
+        <div className="mx-auto max-w-3xl px-5">
+          <h2 className="text-center font-serif text-4xl font-semibold">Questions parents ask</h2>
+          <div className="mt-8 space-y-3">
+            {FAQS.map((f) => (
+              <details key={f.q} className="group rounded-2xl border border-line bg-cream p-5">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold">
+                  {f.q}
+                  <span className="text-terracotta transition group-open:rotate-45">＋</span>
+                </summary>
+                <p className="mt-3 text-muted">
+                  {f.a}
+                  {f.q.startsWith("Is it safe") && (
+                    <> <Link href="/privacy" className="text-terracotta underline">Privacy policy</Link></>
+                  )}
+                </p>
+              </details>
             ))}
           </div>
         </div>
@@ -203,9 +262,9 @@ export default function Home({ searchParams }: PageProps<"/">) {
       {/* Closing CTA */}
       <section id="get-started" className="mx-auto max-w-4xl px-5 py-20 text-center">
         <Logo size={96} className="mx-auto" />
-        <h2 className="mt-4 font-serif text-4xl font-semibold">Ready to learn your way?</h2>
+        <h2 className="mt-4 font-serif text-4xl font-semibold">Give your child a head start this term.</h2>
         <p className="mx-auto mt-3 max-w-xl text-muted">
-          Sign in with Google, tell Amma a little about yourself, and start learning in under a minute. Your profile stays private to you.
+          Sign in with Google, tell Amma your child&apos;s grade, board and interests, and they can start learning in under a minute.
         </p>
         {billingEnabled && <p className="mt-2 font-semibold text-terracotta">{PRICING}</p>}
         {authEnabled ? (
