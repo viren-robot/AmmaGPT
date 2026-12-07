@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Terms of service · AmmaGPT" };
 
 export default function Terms() {
   return (
-    <LegalPage title="Terms of service" updated="6 December 2026">
+    <LegalPage title="Terms of service" updated="7 December 2026">
       <p>
         These terms are an agreement between you and {OPERATOR_NAME} (&ldquo;we&rdquo;), which runs AmmaGPT, an AI tutor. By signing in or
         using AmmaGPT you agree to them. If you don&apos;t agree, please don&apos;t use the service.
@@ -19,9 +19,9 @@ export default function Terms() {
         <li>If you are under 18, use AmmaGPT with the permission of a parent or guardian. Only an adult, or a learner with their parent or guardian&apos;s consent, may buy a subscription.</li>
       </ul>
 
-      <h2>Free day and subscription</h2>
+      <h2>Free week and subscription</h2>
       <ul>
-        <li>Each new account gets 24 hours of free access, starting from the first sign-in.</li>
+        <li>Each account gets 7 days of free access, starting from its first sign-in. The free week is given once per account and is not reset by signing out or changing device.</li>
         <li>After that, continued access to Learn, Quiz, Flashcards and MUN mode costs ₹99 per month (Amma Plus), charged in advance and renewed automatically each month until you cancel.</li>
         <li>Payments are processed by Razorpay. We never see or store your card, UPI or bank details.</li>
         <li>You can cancel anytime from Settings. See our <Link href="/refunds">refund and cancellation policy</Link>.</li>

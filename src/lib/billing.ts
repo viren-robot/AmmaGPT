@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { redisEnabled, store } from "./redis";
 
 /*
- * Free day, then ₹99/month via Razorpay Subscriptions.
+ * Free week (once per account), then ₹99/month via Razorpay Subscriptions.
  * Each learner's billing record lives in Redis under `billing:<userId>`.
  * Billing switches on only when Razorpay and Redis are both configured; until then AmmaGPT is free.
  */
@@ -12,7 +12,8 @@ const KEY_SECRET = process.env.RAZORPAY_KEY_SECRET;
 const PLAN_ID = process.env.RAZORPAY_PLAN_ID;
 
 export const billingEnabled = Boolean(redisEnabled && KEY_ID && KEY_SECRET && PLAN_ID);
-export const TRIAL_MS = 24 * 60 * 60 * 1000;
+/** Free trial length: one week from an account's first sign-in, once per account. */
+export const TRIAL_MS = 7 * 24 * 60 * 60 * 1000;
 const GRACE_MS = 24 * 60 * 60 * 1000; // a renewal charge can land a little after the period ends
 const RECHECK_MS = 5 * 60 * 1000;
 
@@ -36,7 +37,7 @@ export type Access =
 const key = (uid: string) => `billing:${uid}`;
 
 async function load(uid: string): Promise<BillingRecord> {
-  // The first time we see a learner, their free day starts.
+  // The first time we see a learner, their free week starts. It is never reset, so each account gets it once.
   await redis!.hsetnx(key(uid), "trialStart", String(Date.now()));
   const rec = (await redis!.hgetall(key(uid))) ?? {};
   const num = (v: unknown) => (v == null || v === "" ? undefined : Number(v));
@@ -101,7 +102,7 @@ function toAccess(rec: BillingRecord): Access {
   };
 }
 
-/** Where this learner stands: free day, paid, or needs to subscribe. Fails open if billing storage is down. */
+/** Where this learner stands: free week, paid, or needs to subscribe. Fails open if billing storage is down. */
 export async function getAccess(uid: string): Promise<Access> {
   if (!billingEnabled) return { enabled: false };
   try {
@@ -116,12 +117,12 @@ export async function getAccess(uid: string): Promise<Access> {
   }
 }
 
-/** For the AI routes: a 402 response when the free day is over and there's no subscription. */
+/** For the AI routes: a 402 response when the free week is over and there's no subscription. */
 export async function paywall(uid: string): Promise<Response | null> {
   const a = await getAccess(uid);
   if (a.enabled && a.state === "expired")
     return Response.json(
-      { error: "Your free day is over. Subscribe for ₹99/month to keep learning with Amma.", code: "payment_required" },
+      { error: "Your free week is over. Subscribe for ₹99/month to keep learning with Amma.", code: "payment_required" },
       { status: 402 },
     );
   return null;

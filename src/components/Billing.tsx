@@ -32,7 +32,7 @@ export function useBilling(initial: Access, user: SessionUser) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  // Flip to "expired" the moment the free day ends, without a reload.
+  // Flip to "expired" the moment the free week ends, without a reload.
   useEffect(() => {
     if (!access.enabled || access.state !== "trial") return;
     const id = setInterval(() => {
@@ -93,8 +93,10 @@ export function useBilling(initial: Access, user: SessionUser) {
 export type Billing = ReturnType<typeof useBilling>;
 
 const left = (ms: number) => {
-  const h = Math.max(0, Math.floor(ms / 3_600_000));
+  const d = Math.max(0, Math.floor(ms / 86_400_000));
+  const h = Math.max(0, Math.floor((ms % 86_400_000) / 3_600_000));
   const m = Math.max(0, Math.floor((ms % 3_600_000) / 60_000));
+  if (d > 0) return `${d} day${d === 1 ? "" : "s"} ${h}h`;
   return h > 0 ? `${h}h ${m}m` : `${m}m`;
 };
 const day = (t: number) => new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
@@ -111,7 +113,7 @@ function SubscribeButton({ billing, className = "" }: { billing: Billing; classN
   );
 }
 
-/** Thin bar shown during the free day. */
+/** Thin bar shown during the free week. */
 export function TrialBanner({ billing }: { billing: Billing }) {
   const a = billing.access;
   const [now, setNow] = useState(() => Date.now());
@@ -122,7 +124,7 @@ export function TrialBanner({ billing }: { billing: Billing }) {
   if (!a.enabled || a.state !== "trial") return null;
   return (
     <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-saffron/15 px-4 py-1.5 text-center text-sm">
-      <span>🎁 Your free day: <b>{left(a.trialEndsAt - now)}</b> left</span>
+      <span>🎁 Your free week: <b>{left(a.trialEndsAt - now)}</b> left</span>
       <button onClick={billing.subscribe} disabled={billing.busy} className="font-semibold text-terracotta underline-offset-2 hover:underline">
         Subscribe for {PRICE}
       </button>
@@ -131,12 +133,12 @@ export function TrialBanner({ billing }: { billing: Billing }) {
   );
 }
 
-/** Shown in place of Learn, Quiz and Flashcards once the free day is over. */
+/** Shown in place of Learn, Quiz and Flashcards once the free week is over. */
 export function Paywall({ billing }: { billing: Billing }) {
   return (
     <div className="mx-auto max-w-lg px-5 py-12 text-center">
       <Logo size={80} className="mx-auto" />
-      <h2 className="mt-4 font-serif text-3xl font-semibold">Your free day is over</h2>
+      <h2 className="mt-4 font-serif text-3xl font-semibold">Your free week is over</h2>
       <p className="mt-3 text-muted">
         I hope you enjoyed learning with Amma! Subscribe to keep going. Your notes, progress and settings are all still here.
       </p>
@@ -191,12 +193,12 @@ export function SubscriptionCard({ billing }: { billing: Billing }) {
         </>
       ) : a.state === "trial" ? (
         <>
-          <p className="text-sm text-muted">You&apos;re on your free day, until {new Date(a.trialEndsAt).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}. After that, Amma Plus is {PRICE}.</p>
+          <p className="text-sm text-muted">You&apos;re on your free week, until {new Date(a.trialEndsAt).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}. After that, Amma Plus is {PRICE}.</p>
           <SubscribeButton billing={billing} />
         </>
       ) : (
         <>
-          <p className="text-sm text-muted">Your free day is over. Subscribe to keep learning with Amma.</p>
+          <p className="text-sm text-muted">Your free week is over. Subscribe to keep learning with Amma.</p>
           <SubscribeButton billing={billing} />
         </>
       )}

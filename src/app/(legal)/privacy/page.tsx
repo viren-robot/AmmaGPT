@@ -18,7 +18,7 @@ export default function Privacy() {
         <li><b>Your profile and progress:</b> the details you fill in (name, grade, school, board, city, subjects, interests, goals) and your quiz history are saved only in your browser on your device. They are not stored on our servers.</li>
         <li><b>Your notes:</b> notes you write are saved to your account in our database, so you can open them on any device you sign in on. A copy is also kept in your browser so they work offline. Only you can see them. Deleting a note, or erasing everything in Settings, deletes it from our database too.</li>
         <li><b>Questions you ask:</b> when you chat, make a quiz or flashcards, or use MUN mode, your question is sent to our server together with your profile, notes and progress (and any research guide you upload), so the AI can tailor the answer. We pass it to the AI provider and do not keep it.</li>
-        <li><b>Subscription records:</b> to run the free day and subscription, we store your account ID, when your free day started, and your Razorpay subscription ID and status. Nothing from your profile or notes is stored there.</li>
+        <li><b>Subscription records:</b> to run the free week and subscription, we store your account ID, when your free week started, and your Razorpay subscription ID and status. Nothing from your profile or notes is stored there.</li>
         <li><b>Technical logs:</b> our hosting provider keeps short-lived server logs (for example, which pages were requested and errors) to keep the service working and secure.</li>
       </ul>
 
