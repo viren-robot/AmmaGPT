@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   verification: { google: "sGjCxRUfwO7aV-bZu1R4dFHCwvhFIdK5C3flnZQ_Ocg" },
   title: "AmmaGPT — a home tutor for your child",
   description:
-    "An AI home tutor that follows your child's grade and board (CBSE, ICSE, State, IB), finds weak topics with quick quizzes and builds confidence before exams. 1 week free, then ₹99/month.",
+    "An AI home tutor that follows your child's grade and board (CBSE, ICSE, State, IB), finds weak topics with quick quizzes and builds confidence before exams. 1 week free, then from ₹99/month.",
   openGraph: {
     title: "AmmaGPT — a home tutor for your child",
     description: "An AI home tutor that teaches the way a loving mother would.",

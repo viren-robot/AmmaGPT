@@ -19,10 +19,17 @@ export default function Terms() {
         <li>If you are under 18, use AmmaGPT with the permission of a parent or guardian. Only an adult, or a learner with their parent or guardian&apos;s consent, may buy a subscription.</li>
       </ul>
 
-      <h2>Free week and subscription</h2>
+      <h2>Free week and plans</h2>
       <ul>
         <li>Each account gets 7 days of free access, starting from its first sign-in. The free week is given once per account and is not reset by signing out or changing device.</li>
-        <li>After that, continued access to Learn, Quiz, Flashcards and MUN mode costs ₹99 per month (Amma Plus), charged in advance and renewed automatically each month until you cancel.</li>
+        <li>After that, continued access to Learn, Quiz, Flashcards and MUN mode (Amma Plus) needs one of these plans:
+          <ul>
+            <li><b>Monthly:</b> ₹99 per month, charged in advance and renewed automatically each month until you cancel.</li>
+            <li><b>6 months:</b> ₹499, paid once. Gives 6 months of access. Does not renew automatically.</li>
+            <li><b>1 year:</b> ₹999, paid once. Gives 12 months of access. Does not renew automatically.</li>
+          </ul>
+        </li>
+        <li>A 6-month or 1-year pass bought during the free week starts when the free week ends. Buying another pass adds its time to the end of your current paid period.</li>
         <li>Payments are processed by Razorpay. We never see or store your card, UPI or bank details.</li>
         <li>You can cancel anytime from Settings. See our <Link href="/refunds">refund and cancellation policy</Link>.</li>
         <li>We may change the price with at least 30 days&apos; notice. A new price applies from your next renewal after the notice period, and you can cancel before then.</li>

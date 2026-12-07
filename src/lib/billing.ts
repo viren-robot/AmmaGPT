@@ -1,8 +1,12 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { PLANS, type PlanId, type PrepaidPlan } from "./plans";
 import { redisEnabled, store } from "./redis";
 
+export { PLANS, type PlanId, type PrepaidPlan };
+
 /*
- * Free week (once per account), then ₹99/month via Razorpay Subscriptions.
+ * Free week (once per account), then either ₹99/month (Razorpay Subscription, auto-renews)
+ * or a one-time prepaid pass: ₹499 for 6 months or ₹999 for a year (Razorpay Orders, no renewal).
  * Each learner's billing record lives in Redis under `billing:<userId>`.
  * Billing switches on only when Razorpay and Redis are both configured; until then AmmaGPT is free.
  */
@@ -19,7 +23,18 @@ const RECHECK_MS = 5 * 60 * 1000;
 
 const redis = billingEnabled ? store : null;
 
-type BillingRecord = { trialStart: number; subId?: string; paidUntil?: number; status?: string; checkedAt?: number };
+type BillingRecord = {
+  trialStart: number;
+  subId?: string;
+  paidUntil?: number;
+  status?: string;
+  checkedAt?: number;
+  /** The plan that paid for the current access. */
+  plan?: PlanId;
+  /** A prepaid order waiting for payment, and which plan it's for. */
+  orderId?: string;
+  orderPlan?: PrepaidPlan;
+};
 
 export type Access =
   | { enabled: false }
@@ -32,6 +47,10 @@ export type Access =
       status: string | null;
       /** True once the learner has asked to stop renewing. */
       cancelling: boolean;
+      /** The plan that paid for the current access, if any. */
+      plan: PlanId | null;
+      /** An auto-renewing monthly subscription is running (so prepaid passes aren't offered). */
+      monthlyActive: boolean;
     };
 
 const key = (uid: string) => `billing:${uid}`;
@@ -47,6 +66,9 @@ async function load(uid: string): Promise<BillingRecord> {
     paidUntil: num(rec.paidUntil),
     status: rec.status ? String(rec.status) : undefined,
     checkedAt: num(rec.checkedAt),
+    plan: rec.plan && String(rec.plan) in PLANS ? (String(rec.plan) as PlanId) : rec.subId && num(rec.paidUntil) ? "monthly" : undefined,
+    orderId: rec.orderId ? String(rec.orderId) : undefined,
+    orderPlan: rec.orderPlan === "half" || rec.orderPlan === "year" ? rec.orderPlan : undefined,
   };
 }
 
@@ -92,13 +114,16 @@ function toAccess(rec: BillingRecord): Access {
   const now = Date.now();
   const trialEndsAt = rec.trialStart + TRIAL_MS;
   const paid = (rec.paidUntil ?? 0) > now;
+  const cancelling = rec.status === "cancelled" || rec.status === "completed";
   return {
     enabled: true,
     state: paid ? "active" : now < trialEndsAt ? "trial" : "expired",
     trialEndsAt,
     paidUntil: rec.paidUntil ?? null,
     status: rec.status ?? null,
-    cancelling: rec.status === "cancelled" || rec.status === "completed",
+    cancelling,
+    plan: paid ? (rec.plan ?? null) : null,
+    monthlyActive: paid && rec.plan === "monthly" && !cancelling,
   };
 }
 
@@ -122,7 +147,7 @@ export async function paywall(uid: string): Promise<Response | null> {
   const a = await getAccess(uid);
   if (a.enabled && a.state === "expired")
     return Response.json(
-      { error: "Your free week is over. Subscribe for ₹99/month to keep learning with Amma.", code: "payment_required" },
+      { error: "Your free week is over. Choose a plan (from ₹99/month) to keep learning with Amma.", code: "payment_required" },
       { status: 402 },
     );
   return null;
@@ -151,8 +176,8 @@ export async function verifyPayment(
 
   // The signature proves the first payment went through. Give a month now, then confirm with Razorpay.
   const provisional = Date.now() + 31 * 24 * 60 * 60 * 1000;
-  await save(uid, { paidUntil: Math.max(provisional, rec.paidUntil ?? 0), status: "active" });
-  const synced = await sync(uid, { ...rec, paidUntil: Math.max(provisional, rec.paidUntil ?? 0) }).catch(() => null);
+  await save(uid, { paidUntil: Math.max(provisional, rec.paidUntil ?? 0), status: "active", plan: "monthly" });
+  const synced = await sync(uid, { ...rec, plan: "monthly", paidUntil: Math.max(provisional, rec.paidUntil ?? 0) }).catch(() => null);
   return toAccess(synced ?? (await load(uid)));
 }
 
@@ -167,4 +192,47 @@ export async function cancelSubscription(uid: string): Promise<Access> {
   });
   await save(uid, { status: "cancelled" });
   return toAccess({ ...rec, status: "cancelled" });
+}
+
+const addMonths = (from: number, months: number) => {
+  const d = new Date(from);
+  d.setMonth(d.getMonth() + months);
+  return d.getTime();
+};
+
+/** Start a one-time payment for a 6-month or 1-year pass. */
+export async function createOrder(uid: string, plan: PrepaidPlan) {
+  const rec = await load(uid);
+  const a = toAccess(rec);
+  if (a.enabled && a.monthlyActive)
+    throw new PlanConflict("You already have a monthly plan. Cancel it in Settings first, then choose a longer plan.");
+  const p = PLANS[plan];
+  const order = await razorpay<{ id: string; amount: number; currency: string }>("/orders", {
+    method: "POST",
+    body: { amount: p.amount, currency: "INR", receipt: `amma_${plan}_${Date.now()}`, notes: { userId: uid, plan } },
+  });
+  await save(uid, { orderId: order.id, orderPlan: plan });
+  return { orderId: order.id, amount: order.amount, currency: order.currency, keyId: KEY_ID!, plan };
+}
+
+export class PlanConflict extends Error {}
+
+/** Check the order payment signature, then add the pass's months to the learner's access. */
+export async function verifyOrder(
+  uid: string,
+  p: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string },
+): Promise<Access> {
+  const rec = await load(uid);
+  if (!rec.orderId || !rec.orderPlan || p.razorpay_order_id !== rec.orderId) throw new Error("Order does not match this account");
+  const expected = createHmac("sha256", KEY_SECRET!).update(`${p.razorpay_order_id}|${p.razorpay_payment_id}`).digest();
+  const given = Buffer.from(p.razorpay_signature, "hex");
+  if (given.length !== expected.length || !timingSafeEqual(given, expected)) throw new Error("Invalid payment signature");
+
+  // Paid: the pass starts after the free week and after any time already paid for, so nothing is lost.
+  const from = Math.max(Date.now(), rec.paidUntil ?? 0, rec.trialStart + TRIAL_MS);
+  const paidUntil = addMonths(from, PLANS[rec.orderPlan].months);
+  const plan = rec.orderPlan;
+  await save(uid, { paidUntil, plan, status: "prepaid" });
+  await redis!.hdel(key(uid), ["orderId", "orderPlan"]);
+  return toAccess({ ...rec, paidUntil, plan, status: "prepaid", orderId: undefined, orderPlan: undefined });
 }
