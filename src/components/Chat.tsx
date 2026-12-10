@@ -1,19 +1,46 @@
 "use client";
 import { useChat } from "@ai-sdk/react";
-import { DefaultChatTransport } from "ai";
+import { DefaultChatTransport, type UIMessage } from "ai";
 import { useEffect, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import type { Note, Profile, Progress } from "@/lib/profile";
 import Logo from "@/components/Logo";
+import { putSaved } from "@/lib/saved-client";
+
+export type SavedChat = { messages: UIMessage[] };
+
+/** Keeps a saved chat small: text only, the latest 100 messages, under ~250 KB. */
+function forSaving(messages: UIMessage[]): UIMessage[] {
+  let out = messages
+    .map((m) => ({ ...m, parts: m.parts.filter((p) => p.type === "text") }))
+    .filter((m) => m.parts.length)
+    .slice(-100);
+  while (out.length > 2 && JSON.stringify(out).length > 250_000) out = out.slice(2);
+  return out;
+}
+
+const titleOf = (messages: UIMessage[]) => {
+  const first = messages.find((m) => m.role === "user")?.parts.find((p) => p.type === "text");
+  return (first && "text" in first ? first.text : "Chat").replace(/\s+/g, " ").slice(0, 80);
+};
 
 export default function Chat({
+  chatId,
+  initialMessages,
+  onSaved,
   profile,
   progress,
   notes,
   initialPrompt,
   onTopic,
 }: {
+  /** This conversation's id: it is saved to the account under this id. */
+  chatId: string;
+  /** Messages of a saved conversation being reopened. */
+  initialMessages?: UIMessage[];
+  /** Called after the conversation is saved, so the history list can refresh. */
+  onSaved?: () => void;
   profile: Profile;
   progress: Progress;
   notes: Note[];
@@ -22,7 +49,23 @@ export default function Chat({
   onTopic: (t: string) => void;
 }) {
   const transport = useMemo(() => new DefaultChatTransport({ api: "/api/chat" }), []);
-  const { messages, sendMessage, status, error, stop } = useChat({ transport });
+  const { messages, sendMessage, status, error, stop } = useChat({ id: chatId, messages: initialMessages, transport });
+  const [saveError, setSaveError] = useState("");
+
+  // Save the conversation to the account each time Amma finishes a reply.
+  const lastSaved = useRef(initialMessages?.length ?? 0);
+  useEffect(() => {
+    const last = messages.at(-1);
+    if (status !== "ready" || !last || last.role !== "assistant" || messages.length === lastSaved.current) return;
+    lastSaved.current = messages.length;
+    const toSave = forSaving(messages);
+    putSaved<SavedChat>("chats", { id: chatId, title: titleOf(toSave), updatedAt: Date.now(), data: { messages: toSave } })
+      .then(() => {
+        setSaveError("");
+        onSaved?.();
+      })
+      .catch((e: Error) => setSaveError(e.message));
+  }, [status, messages, chatId, onSaved]);
   const [input, setInput] = useState("");
   const bottom = useRef<HTMLDivElement>(null);
   const busy = status === "submitted" || status === "streaming";
@@ -104,6 +147,7 @@ export default function Chat({
           ))}
           {status === "submitted" && <div className="pl-11 text-sm text-muted">Amma is thinking…</div>}
           {error && <div className="rounded-xl bg-red-50 p-3 text-sm text-red-700">Something went wrong: {error.message}</div>}
+          {saveError && <div className="text-center text-xs text-terracotta">This chat couldn&apos;t be saved to your account: {saveError}</div>}
           <div ref={bottom} />
         </div>
       </div>

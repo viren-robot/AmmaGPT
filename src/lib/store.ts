@@ -18,6 +18,8 @@ const keys = (uid: string) => ({
   pending: `ammagpt.${uid}.notes-pending`,
   /** Set once this browser's notes have been merged into the account. */
   synced: `ammagpt.${uid}.notes-synced`,
+  /** When the profile and progress last changed here, to decide which copy is newer. */
+  meta: `ammagpt.${uid}.meta`,
 });
 
 function read<T>(key: string): T | null {
@@ -43,11 +45,12 @@ function get(uid: string): State {
     };
     cache.set(uid, s);
     void startSync(uid);
+    void startProfileSync(uid);
   }
   return s;
 }
 
-function update(uid: string, patch: Partial<Omit<State, "ready">>) {
+function update(uid: string, patch: Partial<Omit<State, "ready">>, silent = false) {
   if (typeof window === "undefined") return;
   const s = { ...get(uid), ...patch };
   cache.set(uid, s);
@@ -57,6 +60,13 @@ function update(uid: string, patch: Partial<Omit<State, "ready">>) {
     else localStorage.removeItem(k.profile);
   }
   if ("progress" in patch) localStorage.setItem(k.progress, JSON.stringify(s.progress));
+  if (!silent && ("profile" in patch || "progress" in patch)) {
+    const m = metaOf(uid);
+    if ("profile" in patch) m.profileAt = Date.now();
+    if ("progress" in patch) m.progressAt = Date.now();
+    localStorage.setItem(k.meta, JSON.stringify(m));
+    scheduleProfilePush(uid);
+  }
   if ("notes" in patch) localStorage.setItem(k.notes, JSON.stringify(s.notes));
   listeners.forEach((l) => l());
 }
@@ -180,6 +190,70 @@ async function startSync(uid: string) {
   }
 }
 
+// ---- Saving the profile and progress to the account ----
+type Meta = { profileAt: number; progressAt: number };
+const metaOf = (uid: string): Meta => ({ profileAt: 0, progressAt: 0, ...(read<Meta>(keys(uid).meta) ?? {}) });
+const profileOn = new Set<string>();
+const profileTimers = new Map<string, ReturnType<typeof setTimeout>>();
+
+function scheduleProfilePush(uid: string, ms = 800) {
+  if (!profileOn.has(uid)) return;
+  clearTimeout(profileTimers.get(uid));
+  profileTimers.set(uid, setTimeout(() => void pushProfile(uid), ms));
+}
+
+async function pushProfile(uid: string) {
+  const s = get(uid);
+  const m = metaOf(uid);
+  try {
+    const r = await fetch("/api/profile", {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ profile: s.profile, profileAt: m.profileAt, progress: s.progress, progressAt: m.progressAt }),
+    });
+    if (!r.ok) throw new Error(`profile PUT ${r.status}`);
+  } catch (e) {
+    console.error(e);
+    scheduleProfilePush(uid, 10_000);
+  }
+}
+
+/** On first load: take whichever copy (this browser or the account) is newer, for profile and progress separately. */
+async function startProfileSync(uid: string) {
+  if (typeof window === "undefined") return;
+  try {
+    const r = await fetch("/api/profile", { cache: "no-store" });
+    if (!r.ok) throw new Error(`profile GET ${r.status}`);
+    const d = (await r.json()) as { enabled: boolean; profile: Profile | null; profileAt: number; progress: Progress | null; progressAt: number };
+    if (!d.enabled) return;
+    profileOn.add(uid);
+    const m = metaOf(uid);
+    const local = get(uid);
+    const patch: Partial<Omit<State, "ready">> = {};
+    let push = false;
+    if (d.profile && (d.profileAt > m.profileAt || !local.profile)) {
+      patch.profile = normalizeProfile(d.profile);
+      m.profileAt = d.profileAt;
+    } else if (local.profile && (m.profileAt > d.profileAt || !d.profile)) push = true;
+    if (d.progress && (d.progressAt > m.progressAt || (!local.progress.topics.length && !local.progress.quizzes.length))) {
+      patch.progress = d.progress;
+      m.progressAt = d.progressAt;
+    } else if (m.progressAt > d.progressAt || (!d.progress && (local.progress.topics.length || local.progress.quizzes.length))) push = true;
+    localStorage.setItem(keys(uid).meta, JSON.stringify(m));
+    if (Object.keys(patch).length) update(uid, patch, true);
+    if (push) {
+      // First sync from a browser that had data before accounts stored it: give it a timestamp so it uploads.
+      if (!m.profileAt && get(uid).profile) m.profileAt = Date.now();
+      if (!m.progressAt) m.progressAt = Date.now();
+      localStorage.setItem(keys(uid).meta, JSON.stringify(m));
+      scheduleProfilePush(uid, 0);
+    }
+  } catch (e) {
+    console.error(e);
+    setTimeout(() => void startProfileSync(uid), 15_000);
+  }
+}
+
 const newId = () => (crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`).slice(0, 36);
 
 export function useLearner(uid: string) {
@@ -220,6 +294,15 @@ export function useLearner(uid: string) {
         update(uid, { profile: null, progress: emptyProgress, notes: [] });
         savePending(uid, { upsert: [], remove: [] });
         if (accountOn.has(uid)) void send("DELETE", { all: true }).catch((e) => console.error(e));
+        localStorage.removeItem(keys(uid).meta);
+        if (profileOn.has(uid)) {
+          clearTimeout(profileTimers.get(uid));
+          void fetch("/api/profile", { method: "DELETE" }).catch((e) => console.error(e));
+        }
+        for (const kind of ["chats", "mun"])
+          void fetch(`/api/saved/${kind}`, { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ all: true }) }).catch((e) =>
+            console.error(e),
+          );
       },
     }),
     [uid],

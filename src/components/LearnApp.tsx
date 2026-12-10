@@ -1,8 +1,9 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Paywall, TrialBanner, useBilling } from "@/components/Billing";
-import Chat from "@/components/Chat";
+import Chat, { type SavedChat } from "@/components/Chat";
+import History from "@/components/History";
 import Flashcards from "@/components/Flashcards";
 import Mun from "@/components/Mun";
 import Notes from "@/components/Notes";
@@ -10,6 +11,8 @@ import ProfileForm from "@/components/Onboarding";
 import Quiz from "@/components/Quiz";
 import Settings from "@/components/Settings";
 import type { Seed } from "@/lib/api";
+import { getSaved, newSavedId } from "@/lib/saved-client";
+import type { UIMessage } from "ai";
 import type { Access } from "@/lib/billing";
 import type { Note } from "@/lib/profile";
 import { useLearner } from "@/lib/store";
@@ -36,7 +39,12 @@ export default function LearnApp({ user, access }: { user: SessionUser; access: 
   const { ready, profile, progress, notes, setProfile, addTopic, addQuiz } = learner;
   const [tab, setTab] = useState<Tab>("learn");
   // Re-keying the chat starts a fresh conversation, optionally with a prompt (e.g. about a note).
-  const [chat, setChat] = useState<{ key: number; prompt?: string }>({ key: 0 });
+  const [chat, setChat] = useState<{ key: number; id: string; prompt?: string; initial?: UIMessage[] }>(() => ({ key: 0, id: newSavedId() }));
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyVersion, setHistoryVersion] = useState(0);
+  const [historyErr, setHistoryErr] = useState("");
+  const bumpHistory = useCallback(() => setHistoryVersion((v) => v + 1), []);
+  const newChat = (prompt?: string) => setChat((c) => ({ key: c.key + 1, id: newSavedId(), prompt }));
   const [quizSeed, setQuizSeed] = useState<Seed | null>(null);
   const [cardSeed, setCardSeed] = useState<Seed | null>(null);
 
@@ -66,10 +74,15 @@ export default function LearnApp({ user, access }: { user: SessionUser; access: 
               </button>
             ))}
           </nav>
-          {tab === "learn" && (
-            <button onClick={() => setChat((c) => ({ key: c.key + 1 }))} className="rounded-full border border-line px-3 py-1.5 text-sm" title="New conversation">
-              ＋<span className="hidden sm:inline"> New</span>
-            </button>
+          {tab === "learn" && !locked && (
+            <>
+              <button onClick={() => setHistoryOpen(true)} className="rounded-full border border-line px-3 py-1.5 text-sm" title="Past chats">
+                🕘<span className="hidden sm:inline"> History</span>
+              </button>
+              <button onClick={() => newChat()} className="rounded-full border border-line px-3 py-1.5 text-sm" title="New conversation">
+                ＋<span className="hidden sm:inline"> New</span>
+              </button>
+            </>
           )}
           <UserMenu user={user} />
         </div>
@@ -80,7 +93,12 @@ export default function LearnApp({ user, access }: { user: SessionUser; access: 
         {/* Chat stays mounted so the conversation survives tab switches. */}
         {locked && (tab === "learn" || tab === "quiz" || tab === "cards" || tab === "mun") && <Paywall billing={billing} />}
         <div className={tab === "learn" && !locked ? "h-full" : "hidden"}>
-          <Chat key={chat.key} profile={profile} progress={progress} notes={notes} initialPrompt={chat.prompt} onTopic={addTopic} />
+          <Chat
+            key={chat.key}
+            chatId={chat.id}
+            initialMessages={chat.initial}
+            onSaved={bumpHistory}
+            profile={profile} progress={progress} notes={notes} initialPrompt={chat.prompt} onTopic={addTopic} />
         </div>
         {/* MUN stays mounted so a drafted speech survives tab switches. */}
         <div className={tab === "mun" && !locked ? "" : "hidden"}>
@@ -95,10 +113,9 @@ export default function LearnApp({ user, access }: { user: SessionUser; access: 
             updateNote={learner.updateNote}
             deleteNote={learner.deleteNote}
             onAsk={(n) => {
-              setChat((c) => ({
-                key: c.key + 1,
-                prompt: `Please go through my note “${n.title || "Untitled"}”. Explain it simply, point out anything I got wrong or missed, and ask me a question to check I understood.`,
-              }));
+              newChat(
+                `Please go through my note “${n.title || "Untitled"}”. Explain it simply, point out anything I got wrong or missed, and ask me a question to check I understood.`,
+              );
               setTab("learn");
             }}
             onQuiz={(n) => {
@@ -198,6 +215,38 @@ export default function LearnApp({ user, access }: { user: SessionUser; access: 
           </div>
         )}
       </main>
+
+      {historyOpen && (
+        <div className="fixed inset-0 z-40 flex justify-end bg-ink/30" onClick={() => setHistoryOpen(false)}>
+          <aside className="flex h-full w-full max-w-sm flex-col bg-paper shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center border-b border-line p-4">
+              <h2 className="font-serif text-xl font-semibold">Past chats</h2>
+              <button onClick={() => setHistoryOpen(false)} className="ml-auto text-xl text-muted" aria-label="Close">✕</button>
+            </div>
+            {historyErr && <p className="px-4 pt-3 text-sm text-terracotta">{historyErr}</p>}
+            <div className="flex-1 overflow-y-auto">
+              <History
+                kind="chats"
+                refresh={historyVersion}
+                empty="No saved chats yet. Your conversations with Amma are saved here automatically."
+                onOpen={async (id) => {
+                  try {
+                    const saved = await getSaved<SavedChat>("chats", id);
+                    setChat((c) => ({ key: c.key + 1, id: saved.id, initial: saved.data.messages }));
+                    setHistoryErr("");
+                    setHistoryOpen(false);
+                    setTab("learn");
+                  } catch (e) {
+                    setHistoryErr(e instanceof Error ? e.message : "Couldn't open that chat.");
+                  }
+                }}
+                onDeleted={(id) => id === chat.id && newChat()}
+              />
+            </div>
+            <p className="border-t border-line p-3 text-xs text-muted">Your latest 50 chats are saved to your account and appear on every device.</p>
+          </aside>
+        </div>
+      )}
     </div>
   );
 }

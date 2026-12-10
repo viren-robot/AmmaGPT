@@ -158,7 +158,7 @@ function PrivacyNote() {
     <div className="flex gap-3 rounded-2xl border border-leaf/30 bg-leaf/10 px-4 py-3 text-sm">
       <span className="text-lg" aria-hidden>🔒</span>
       <p>
-        <b>Your details stay with you.</b> Everything you fill in here is saved only on this device, not on our servers. It&apos;s
+        <b>Your details stay with you.</b> Everything you fill in here is saved privately to your account so it works on any device you sign in on. It&apos;s
         never sold, shared or shown to anyone. When you ask Amma something, it&apos;s sent along with your question to the AI, only to
         tailor that answer. You can change or erase it anytime in Settings.
       </p>

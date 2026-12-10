@@ -88,7 +88,7 @@ const FAQS = [
   },
   { q: "Which classes and boards does it cover?", a: "From primary school to Class 12 and beyond, for CBSE, ICSE, State boards, IB and IGCSE. Your child picks their grade, board and subjects, and Amma follows that syllabus." },
   { q: "How can I see how my child is doing?", a: "Open the Progress page on your child's account to see the topics they've studied, every quiz they've taken with scores, and their average score." },
-  { q: "Is it safe and private?", a: "Your child's notes are saved securely to their account so they're available on any device; their profile and progress stay on your device. We never sell data or show ads, and you can erase everything from Settings anytime. Questions are sent to our AI provider only to write Amma's answers. Read our privacy policy for the full details." },
+  { q: "Is it safe and private?", a: "Your child's notes, chats, MUN drafts, profile and progress are saved privately to their own account, so they're available on any device they sign in on. Only they can see them. We never sell data or show ads, and you can erase everything from Settings anytime. Questions are sent to our AI provider only to write Amma's answers. Read our privacy policy for the full details." },
   { q: "How much does it cost?", a: "The first week is free (once per account). After that, choose ₹99 for 1 month, or save with ₹499 for 6 months or ₹899 for a year. Every plan is a single payment with no auto-renewal and no AutoPay, so you're never charged by surprise. Every plan covers every subject." },
   { q: "Can it make mistakes?", a: "Like any AI, it occasionally can. Amma is told to say when she isn't sure, and we suggest checking important facts with your child's teacher or textbook." },
 ];

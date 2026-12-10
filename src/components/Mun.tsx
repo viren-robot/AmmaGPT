@@ -1,9 +1,13 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { MunResult } from "@/app/api/mun/route";
 import { postJSON } from "@/lib/api";
 import type { Profile, Progress } from "@/lib/profile";
+import { getSaved, newSavedId, putSaved } from "@/lib/saved-client";
+import History from "./History";
 import Making from "./Making";
+
+type MunDraft = { committee: string; country: string; agenda: string; seconds: number; stance: string; result: MunResult; speech: string };
 
 const COMMITTEES = ["UN General Assembly (GA)", "Security Council (UNSC)", "Human Rights Council (UNHRC)", "DISEC", "SOCHUM", "ECOSOC", "WHO", "UNEP", "UNICEF", "UNESCO", "UN Women", "Lok Sabha"];
 const LENGTHS = [60, 90, 120, 180];
@@ -110,6 +114,25 @@ export default function Mun({ profile, progress, onTopic }: { profile: Profile; 
   const [result, setResult] = useState<MunResult | null>(null);
   const [view, setView] = useState<"speech" | "resolution" | "prep">("speech");
   const [speech, setSpeech] = useState("");
+  const [draftId, setDraftId] = useState<string | null>(null);
+  const [savedNote, setSavedNote] = useState("");
+  const [listVersion, setListVersion] = useState(0);
+
+  // Save the current draft to the account (debounced while the speech is being edited).
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const saveDraft = (id: string, d: MunDraft, delay = 0) => {
+    clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => {
+      putSaved<MunDraft>("mun", { id, title: `${d.country} · ${d.committee}: ${d.agenda}`.slice(0, 120), updatedAt: Date.now(), data: d })
+        .then(() => {
+          setSavedNote("Saved to your account ✓");
+          setListVersion((v) => v + 1);
+        })
+        .catch((e: Error) => setSavedNote(`Not saved to your account: ${e.message}`));
+    }, delay);
+  };
+  const draftNow = (over: Partial<MunDraft> = {}): MunDraft | null =>
+    result ? { committee, country, agenda, seconds, stance, result, speech, ...over } : null;
 
   const generate = async () => {
     setErr("");
@@ -123,6 +146,9 @@ export default function Mun({ profile, progress, onTopic }: { profile: Profile; 
       setResult(r);
       setSpeech(r.speech.text);
       setView("speech");
+      const id = newSavedId();
+      setDraftId(id);
+      saveDraft(id, { committee, country, agenda, seconds, stance, result: r, speech: r.speech.text });
       onTopic(`MUN: ${agenda}`);
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Something went wrong.");
@@ -141,6 +167,7 @@ export default function Mun({ profile, progress, onTopic }: { profile: Profile; 
         <div className="mb-4 flex flex-wrap items-center gap-2">
           <button onClick={() => setResult(null)} className="text-sm text-muted hover:text-ink">← Edit details</button>
           <span className="ml-auto text-sm text-muted">{country} · {committee}</span>
+          {savedNote && <span className={`w-full text-right text-xs ${savedNote.startsWith("Not") ? "text-terracotta" : "text-muted"}`}>{savedNote}</span>}
         </div>
         <div className="mb-5 flex rounded-full border border-line bg-paper p-0.5 text-sm font-semibold">
           {(["speech", "resolution", "prep"] as const).map((v) => (
@@ -159,7 +186,14 @@ export default function Mun({ profile, progress, onTopic }: { profile: Profile; 
             <PracticeTimer target={seconds} />
             <textarea
               value={speech}
-              onChange={(e) => setSpeech(e.target.value)}
+              onChange={(e) => {
+                setSpeech(e.target.value);
+                const d = draftNow({ speech: e.target.value });
+                if (draftId && d) {
+                  setSavedNote("Saving…");
+                  saveDraft(draftId, d, 1200);
+                }
+              }}
               className="min-h-[50vh] w-full rounded-2xl border border-line bg-paper p-4 leading-relaxed outline-none focus:border-saffron"
             />
             <p className="text-xs text-muted">
@@ -296,6 +330,36 @@ export default function Mun({ profile, progress, onTopic }: { profile: Profile; 
         </button>
         <p className="text-center text-xs text-muted">Check your conference&apos;s rules on AI help. Use this as a draft to learn from and rewrite in your own words.</p>
       </div>
+
+      <section className="mt-8 rounded-3xl border border-line bg-paper">
+        <h3 className="border-b border-line px-5 py-3 font-serif text-lg font-semibold">My MUN drafts</h3>
+        <History
+          kind="mun"
+          refresh={listVersion}
+          empty="No saved drafts yet. Each speech and resolution you make is saved here, on every device."
+          onOpen={async (id) => {
+            try {
+              const saved = await getSaved<MunDraft>("mun", id);
+              const d = saved.data;
+              setCommittee(d.committee);
+              setCountry(d.country);
+              setAgenda(d.agenda);
+              setSeconds(d.seconds);
+              setStance(d.stance);
+              setResult(d.result);
+              setSpeech(d.speech);
+              setDraftId(saved.id);
+              setSavedNote("Saved to your account ✓");
+              setView("speech");
+              setErr("");
+            } catch (e) {
+              setErr(e instanceof Error ? e.message : "Couldn't open that draft.");
+            }
+          }}
+          onDeleted={(id) => id === draftId && setDraftId(null)}
+        />
+        <p className="border-t border-line px-5 py-2 text-xs text-muted">Your latest 20 drafts are kept.</p>
+      </section>
     </div>
   );
 }

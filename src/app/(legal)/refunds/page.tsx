@@ -14,7 +14,7 @@ export default function Refunds() {
       <ul>
         <li>Every plan (1 month, 6 months, 1 year) is a single payment. Nothing renews automatically and no AutoPay is set up, so there is nothing to cancel.</li>
         <li>If you subscribed earlier to the old auto-renewing monthly plan, you can still cancel it anytime from <b>Settings → Your plan</b> and keep access until the end of the paid month.</li>
-        <li>Your notes stay in your account, and your progress and settings stay on your device, after a plan ends.</li>
+        <li>Your notes, chats, MUN drafts, progress and settings stay in your account after a plan ends.</li>
       </ul>
 
       <h2>Refunds</h2>
