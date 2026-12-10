@@ -5,8 +5,9 @@ import { redisEnabled, store } from "./redis";
 export { PLANS, type PlanId, type PrepaidPlan };
 
 /*
- * Free week (once per account), then either ₹99/month (Razorpay Subscription, auto-renews)
- * or a one-time prepaid pass: ₹499 for 6 months or ₹899 for a year (Razorpay Orders, no renewal).
+ * Free week (once per account), then a one-time pass (Razorpay Orders, no AutoPay mandate, no renewal):
+ * ₹99 for 1 month, ₹499 for 6 months or ₹899 for a year. The older ₹99/month auto-renewing subscription
+ * code is kept only for anyone who already started one.
  * Each learner's billing record lives in Redis under `billing:<userId>`.
  * Billing switches on only when Razorpay and Redis are both configured; until then AmmaGPT is free.
  */
@@ -51,7 +52,7 @@ export type Access =
       cancelling: boolean;
       /** The plan that paid for the current access, if any. */
       plan: PlanId | null;
-      /** An auto-renewing monthly subscription is running (so prepaid passes aren't offered). */
+      /** An older auto-renewing monthly subscription is running (so one-time passes aren't offered until it's cancelled). */
       monthlyActive: boolean;
     };
 
@@ -73,7 +74,7 @@ async function load(uid: string): Promise<BillingRecord> {
     checkedAt: num(rec.checkedAt),
     plan: rec.plan && String(rec.plan) in PLANS ? (String(rec.plan) as PlanId) : rec.subId && num(rec.paidUntil) ? "monthly" : undefined,
     orderId: rec.orderId ? String(rec.orderId) : undefined,
-    orderPlan: rec.orderPlan === "half" || rec.orderPlan === "year" ? rec.orderPlan : undefined,
+    orderPlan: rec.orderPlan && String(rec.orderPlan) in PLANS ? (String(rec.orderPlan) as PlanId) : undefined,
     email: rec.email ? String(rec.email) : undefined,
   };
 }
@@ -130,7 +131,7 @@ function toAccess(rec: BillingRecord): Access {
     status: rec.status ?? null,
     cancelling,
     plan: paid && !granted ? (rec.plan ?? null) : null,
-    monthlyActive: paid && !granted && rec.plan === "monthly" && !cancelling,
+    monthlyActive: paid && !granted && rec.plan === "monthly" && rec.status !== "prepaid" && !cancelling,
   };
 }
 
@@ -158,13 +159,13 @@ export async function paywall(uid: string): Promise<Response | null> {
   const a = await getAccess(uid);
   if (a.enabled && a.state === "expired")
     return Response.json(
-      { error: "Your free week is over. Choose a plan (from ₹99/month) to keep learning with Amma.", code: "payment_required" },
+      { error: "Your free week is over. Choose a plan (from ₹99) to keep learning with Amma.", code: "payment_required" },
       { status: 402 },
     );
   return null;
 }
 
-/** Start a ₹99/month subscription for checkout. */
+/** Start a ₹99/month auto-renewing subscription (legacy: no longer offered in the app). */
 export async function createSubscription(uid: string) {
   const sub = await razorpay<RzpSubscription>("/subscriptions", {
     method: "POST",
@@ -216,7 +217,7 @@ export async function createOrder(uid: string, plan: PrepaidPlan) {
   const rec = await load(uid);
   const a = toAccess(rec);
   if (a.enabled && a.monthlyActive)
-    throw new PlanConflict("You already have a monthly plan. Cancel it in Settings first, then choose a longer plan.");
+    throw new PlanConflict("You have an auto-renewing monthly plan. Cancel it in Settings first, then buy a one-time plan.");
   const p = PLANS[plan];
   const order = await razorpay<{ id: string; amount: number; currency: string }>("/orders", {
     method: "POST",

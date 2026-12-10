@@ -7,7 +7,7 @@ import type { SessionUser } from "./LearnApp";
 import Logo from "@/components/Logo";
 
 export const PRICE = "₹99/month";
-export const PRICE_LINE = "₹99/month · ₹499 for 6 months · ₹899 a year";
+export const PRICE_LINE = "₹99 for 1 month · ₹499 for 6 months · ₹899 for 1 year";
 
 type RazorpayResponse = { razorpay_payment_id: string; razorpay_signature: string; razorpay_subscription_id?: string; razorpay_order_id?: string };
 type RazorpayCheckout = { open: () => void; on: (event: string, cb: (r: { error?: { description?: string } }) => void) => void };
@@ -44,32 +44,27 @@ export function useBilling(initial: Access, user: SessionUser) {
     return () => clearInterval(id);
   }, [access]);
 
-  /** Opens Razorpay for the chosen plan: a subscription for monthly, a one-time order for 6 months / 1 year. */
+  /** Opens Razorpay for the chosen plan: always a one-time payment (no AutoPay mandate, which many banks decline). */
   const buy = async (plan: PlanId) => {
     setBusy(true);
     setError("");
     try {
       const p = PLANS[plan];
       const [created] = await Promise.all([
-        plan === "monthly"
-          ? postJSON<{ subscriptionId: string; keyId: string }>("/api/billing/subscribe", {})
-          : postJSON<{ orderId: string; amount: number; currency: string; keyId: string }>("/api/billing/order", { plan }),
+        postJSON<{ orderId: string; amount: number; currency: string; keyId: string }>("/api/billing/order", { plan }),
         loadCheckout(),
       ]);
-      const target =
-        "subscriptionId" in created
-          ? { subscription_id: created.subscriptionId }
-          : { order_id: created.orderId, amount: created.amount, currency: created.currency };
+      const target = { order_id: created.orderId, amount: created.amount, currency: created.currency };
       const checkout = new window.Razorpay!({
         key: created.keyId,
         ...target,
         name: "AmmaGPT",
-        description: plan === "monthly" ? "Amma Plus · ₹99/month" : `Amma Plus · ${p.label} (${p.price}, one-time)`,
+        description: `Amma Plus · ${p.label} (${p.price}, one-time)`,
         prefill: { name: user.name, email: user.email ?? undefined },
         theme: { color: "#c4552d" },
         handler: async (r: RazorpayResponse) => {
           try {
-            setAccess(await postJSON<Access>(plan === "monthly" ? "/api/billing/verify" : "/api/billing/verify-order", r));
+            setAccess(await postJSON<Access>("/api/billing/verify-order", r));
             setPlansOpen(false);
           } catch (e) {
             setError(e instanceof Error ? e.message : "We couldn't confirm the payment.");
@@ -146,7 +141,7 @@ export function PlanPicker({ billing }: { billing: Billing }) {
         })}
       </div>
       {monthlyRunning ? (
-        <p className="mt-3 text-sm text-muted">You&apos;re on the monthly plan. To switch to 6 months or 1 year, cancel your monthly plan below first.</p>
+        <p className="mt-3 text-sm text-muted">You have an older auto-renewing monthly plan. To buy a one-time plan, cancel the monthly plan below first.</p>
       ) : (
         <button
           onClick={() => billing.buy(pick)}
@@ -179,7 +174,7 @@ export function TrialBanner({ billing }: { billing: Billing }) {
       <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-saffron/15 px-4 py-1.5 text-center text-sm">
         <span>🎁 Your free week: <b>{left(a.trialEndsAt - now)}</b> left</span>
         <button onClick={billing.openPlans} className="font-semibold text-terracotta underline-offset-2 hover:underline">
-          See plans (from ₹99/month)
+          See plans (from ₹99)
         </button>
       </div>
       {billing.plansOpen && (
@@ -228,11 +223,11 @@ export function Paywall({ billing }: { billing: Billing }) {
 export function SubscriptionCard({ billing }: { billing: Billing }) {
   const a = billing.access;
   if (!a.enabled) return null;
-  const prepaid = a.state === "active" && (a.plan === "half" || a.plan === "year");
+  const prepaid = a.state === "active" && a.plan !== null && !a.monthlyActive && !(a.plan === "monthly" && a.cancelling);
   return (
     <section className="space-y-4 rounded-3xl border border-line bg-paper p-6">
       <h2 className="font-serif text-xl font-semibold">Your plan</h2>
-      {a.state === "active" && a.plan === "monthly" ? (
+      {a.state === "active" && a.monthlyActive || (a.state === "active" && a.plan === "monthly" && a.cancelling) ? (
         <>
           <p className="text-sm">
             <b className="text-leaf">Amma Plus is active</b> · Monthly, {PRICE}

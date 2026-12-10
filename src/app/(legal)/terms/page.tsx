@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Terms of service · AmmaGPT" };
 
 export default function Terms() {
   return (
-    <LegalPage title="Terms of service" updated="7 December 2026">
+    <LegalPage title="Terms of service" updated="10 December 2026">
       <p>
         These terms are an agreement between you and {OPERATOR_NAME} (&ldquo;we&rdquo;), which runs AmmaGPT, an AI tutor. By signing in or
         using AmmaGPT you agree to them. If you don&apos;t agree, please don&apos;t use the service.
@@ -24,15 +24,15 @@ export default function Terms() {
         <li>Each account gets 7 days of free access, starting from its first sign-in. The free week is given once per account and is not reset by signing out or changing device.</li>
         <li>After that, continued access to Learn, Quiz, Flashcards and MUN mode (Amma Plus) needs one of these plans:
           <ul>
-            <li><b>Monthly:</b> ₹99 per month, charged in advance and renewed automatically each month until you cancel.</li>
+            <li><b>1 month:</b> ₹99, paid once. Gives 1 month of access. Does not renew automatically.</li>
             <li><b>6 months:</b> ₹499, paid once. Gives 6 months of access. Does not renew automatically.</li>
             <li><b>1 year:</b> ₹899, paid once. Gives 12 months of access. Does not renew automatically.</li>
           </ul>
         </li>
-        <li>A 6-month or 1-year pass bought during the free week starts when the free week ends. Buying another pass adds its time to the end of your current paid period.</li>
+        <li>A plan bought during the free week starts when the free week ends. Buying another pass adds its time to the end of your current paid period.</li>
         <li>Payments are processed by Razorpay. We never see or store your card, UPI or bank details.</li>
-        <li>You can cancel anytime from Settings. See our <Link href="/refunds">refund and cancellation policy</Link>.</li>
-        <li>We may change the price with at least 30 days&apos; notice. A new price applies from your next renewal after the notice period, and you can cancel before then.</li>
+        <li>No plan renews automatically or sets up AutoPay. To keep learning after a plan ends, buy another. See our <Link href="/refunds">refund policy</Link>.</li>
+        <li>We may change the price with at least 30 days&apos; notice. A new price applies only to plans bought after the notice period.</li>
       </ul>
 
       <h2>Using AmmaGPT well</h2>

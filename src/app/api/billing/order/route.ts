@@ -2,9 +2,9 @@ import { z } from "zod";
 import { billingEnabled, createOrder, PlanConflict } from "@/lib/billing";
 import { requireUser } from "@/lib/session";
 
-const bodySchema = z.object({ plan: z.enum(["half", "year"]) });
+const bodySchema = z.object({ plan: z.enum(["monthly", "half", "year"]) });
 
-/** Create a Razorpay order for a 6-month (₹499) or 1-year (₹899) pass. */
+/** Create a one-time Razorpay order: 1 month (₹99), 6 months (₹499) or 1 year (₹899). No AutoPay mandate. */
 export async function POST(req: Request) {
   const u = await requireUser();
   if ("error" in u) return u.error;
