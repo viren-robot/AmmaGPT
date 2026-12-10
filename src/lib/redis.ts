@@ -20,6 +20,10 @@ export type Store = {
   hdel: (key: string, fields: string[]) => Promise<unknown>;
   hlen: (key: string) => Promise<number>;
   del: (key: string) => Promise<unknown>;
+  sadd: (key: string, member: string) => Promise<unknown>;
+  smembers: (key: string) => Promise<string[]>;
+  incr: (key: string) => Promise<number>;
+  expire: (key: string, seconds: number) => Promise<unknown>;
 };
 
 // Reuse one TCP connection per server instance (Fluid Compute keeps instances warm).
@@ -48,6 +52,10 @@ function makeStore(): Store {
       hdel: async (k, f) => (await tcp()).hDel(k, f),
       hlen: async (k) => Number(await (await tcp()).hLen(k)),
       del: async (k) => (await tcp()).del(k),
+      sadd: async (k, m) => (await tcp()).sAdd(k, m),
+      smembers: async (k) => (await tcp()).sMembers(k),
+      incr: async (k) => Number(await (await tcp()).incr(k)),
+      expire: async (k, s) => (await tcp()).expire(k, s),
     };
   const r = redisEnabled ? new Redis({ url: REST_URL!, token: REST_TOKEN!, automaticDeserialization: false }) : null;
   return {
@@ -58,6 +66,10 @@ function makeStore(): Store {
     hdel: (k, f) => r!.hdel(k, ...f),
     hlen: (k) => r!.hlen(k),
     del: (k) => r!.del(k),
+    sadd: (k, m) => r!.sadd(k, m),
+    smembers: (k) => r!.smembers(k),
+    incr: (k) => r!.incr(k),
+    expire: (k, s) => r!.expire(k, s),
   };
 }
 

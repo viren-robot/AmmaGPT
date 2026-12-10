@@ -16,7 +16,7 @@ import { useLearner } from "@/lib/store";
 import UserMenu from "./UserMenu";
 import Logo from "@/components/Logo";
 
-export type SessionUser = { id: string; name: string; email: string | null; image: string | null };
+export type SessionUser = { id: string; name: string; email: string | null; image: string | null; isAdmin?: boolean };
 
 const TABS = [
   { id: "learn", label: "Learn", icon: "💬" },

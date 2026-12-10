@@ -34,6 +34,8 @@ type BillingRecord = {
   /** A prepaid order waiting for payment, and which plan it's for. */
   orderId?: string;
   orderPlan?: PrepaidPlan;
+  /** Sign-in email, so an admin can recognise the account. */
+  email?: string;
 };
 
 export type Access =
@@ -55,9 +57,12 @@ export type Access =
 
 const key = (uid: string) => `billing:${uid}`;
 
+const USERS = "billing:users"; // every account that has a billing record, for the admin page
+
 async function load(uid: string): Promise<BillingRecord> {
   // The first time we see a learner, their free week starts. It is never reset, so each account gets it once.
-  await redis!.hsetnx(key(uid), "trialStart", String(Date.now()));
+  const isNew = Number(await redis!.hsetnx(key(uid), "trialStart", String(Date.now()))) === 1;
+  if (isNew) await redis!.sadd(USERS, uid);
   const rec = (await redis!.hgetall(key(uid))) ?? {};
   const num = (v: unknown) => (v == null || v === "" ? undefined : Number(v));
   return {
@@ -69,6 +74,7 @@ async function load(uid: string): Promise<BillingRecord> {
     plan: rec.plan && String(rec.plan) in PLANS ? (String(rec.plan) as PlanId) : rec.subId && num(rec.paidUntil) ? "monthly" : undefined,
     orderId: rec.orderId ? String(rec.orderId) : undefined,
     orderPlan: rec.orderPlan === "half" || rec.orderPlan === "year" ? rec.orderPlan : undefined,
+    email: rec.email ? String(rec.email) : undefined,
   };
 }
 
@@ -115,6 +121,7 @@ function toAccess(rec: BillingRecord): Access {
   const trialEndsAt = rec.trialStart + TRIAL_MS;
   const paid = (rec.paidUntil ?? 0) > now;
   const cancelling = rec.status === "cancelled" || rec.status === "completed";
+  const granted = paid && rec.status === "granted";
   return {
     enabled: true,
     state: paid ? "active" : now < trialEndsAt ? "trial" : "expired",
@@ -122,16 +129,20 @@ function toAccess(rec: BillingRecord): Access {
     paidUntil: rec.paidUntil ?? null,
     status: rec.status ?? null,
     cancelling,
-    plan: paid ? (rec.plan ?? null) : null,
-    monthlyActive: paid && rec.plan === "monthly" && !cancelling,
+    plan: paid && !granted ? (rec.plan ?? null) : null,
+    monthlyActive: paid && !granted && rec.plan === "monthly" && !cancelling,
   };
 }
 
 /** Where this learner stands: free week, paid, or needs to subscribe. Fails open if billing storage is down. */
-export async function getAccess(uid: string): Promise<Access> {
+export async function getAccess(uid: string, email?: string | null): Promise<Access> {
   if (!billingEnabled) return { enabled: false };
   try {
     let rec = await load(uid);
+    if (email && rec.email !== email) {
+      await save(uid, { email });
+      await redis!.sadd(USERS, uid); // also lists accounts created before the admin page existed
+    }
     const lapsed = (rec.paidUntil ?? 0) <= Date.now();
     const stale = !rec.checkedAt || Date.now() - rec.checkedAt > RECHECK_MS;
     if (rec.subId && lapsed && stale) rec = await sync(uid, rec).catch((e) => (console.error(e), rec));
@@ -235,4 +246,58 @@ export async function verifyOrder(
   await save(uid, { paidUntil, plan, status: "prepaid" });
   await redis!.hdel(key(uid), ["orderId", "orderPlan"]);
   return toAccess({ ...rec, paidUntil, plan, status: "prepaid", orderId: undefined, orderPlan: undefined });
+}
+
+// ---- Admin ----
+
+export type AdminUser = {
+  uid: string;
+  email: string | null;
+  state: "trial" | "active" | "expired";
+  plan: PlanId | "granted" | null;
+  trialEndsAt: number;
+  paidUntil: number | null;
+  status: string | null;
+};
+
+/** Every account with a billing record, newest first (admin only). */
+export async function listUsers(): Promise<AdminUser[]> {
+  if (!billingEnabled) return [];
+  const ids = await redis!.smembers(USERS);
+  const rows = await Promise.all(
+    ids.map(async (uid) => {
+      const raw = await redis!.hgetall(key(uid));
+      if (!raw || !raw.trialStart) return null;
+      const rec = await load(uid);
+      const a = toAccess(rec);
+      if (!a.enabled) return null;
+      const granted = a.state === "active" && rec.status === "granted";
+      return {
+        uid,
+        email: rec.email ?? null,
+        state: a.state,
+        plan: granted ? "granted" : a.plan,
+        trialEndsAt: a.trialEndsAt,
+        paidUntil: a.paidUntil,
+        status: a.status,
+      } satisfies AdminUser;
+    }),
+  );
+  return rows.filter((r): r is AdminUser => r !== null).sort((x, y) => y.trialEndsAt - x.trialEndsAt);
+}
+
+/** Give an account free access for some days, on top of any time it already has (admin only). */
+export async function grantDays(uid: string, days: number) {
+  const rec = await load(uid);
+  const from = Math.max(Date.now(), rec.paidUntil ?? 0);
+  const paidUntil = from + days * 24 * 60 * 60 * 1000;
+  // Keep a paying plan's label if one is running; otherwise mark the time as a gift.
+  const paying = (rec.paidUntil ?? 0) > Date.now() && rec.status !== "granted";
+  await save(uid, paying ? { paidUntil } : { paidUntil, status: "granted" });
+}
+
+/** End any free access given by an admin (paid time is never touched). */
+export async function revokeGrant(uid: string) {
+  const rec = await load(uid);
+  if (rec.status === "granted") await save(uid, { paidUntil: Date.now(), status: "revoked" });
 }

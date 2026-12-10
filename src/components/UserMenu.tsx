@@ -29,6 +29,9 @@ export default function UserMenu({ user }: { user: SessionUser }) {
       {open && (
         <div className="absolute right-0 z-10 mt-2 w-56 rounded-2xl border border-line bg-paper p-2 shadow-lg">
           <p className="truncate px-3 py-2 text-sm font-semibold">{user.name || "Signed in"}</p>
+          {user.isAdmin && (
+            <a href="/admin" className="block rounded-xl px-3 py-2 text-sm hover:bg-cream">🔐 Admin</a>
+          )}
           <form action={signOutAction}>
             <button className="w-full rounded-xl px-3 py-2 text-left text-sm hover:bg-cream">Sign out</button>
           </form>

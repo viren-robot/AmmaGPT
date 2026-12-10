@@ -264,6 +264,12 @@ export function SubscriptionCard({ billing }: { billing: Billing }) {
           </p>
           <PlanPicker billing={billing} />
         </>
+      ) : a.state === "active" ? (
+        <p className="text-sm">
+          <b className="text-leaf">Amma Plus is active</b> · free access from AmmaGPT
+          <br />
+          <span className="text-muted">Until {day(a.paidUntil ?? 0)}. You won&apos;t be charged.</span>
+        </p>
       ) : a.state === "trial" ? (
         <>
           <p className="text-sm text-muted">
