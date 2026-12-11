@@ -49,12 +49,12 @@ Open http://localhost:3000.
 
    On the OAuth consent screen, publish the app (or add test users) so anyone can sign in.
 3. **AI**: either set `ANTHROPIC_API_KEY` (Amma calls Anthropic directly, billed to your Anthropic account), or set nothing and use Vercel AI Gateway, which authenticates with the project's OIDC token (enable it under dashboard → **AI Gateway**).
-4. **Payments (optional): 1 week free, then ₹99/month.** Billing turns on only when all of these exist; until then AmmaGPT is free.
+4. **Payments (optional): 10 days free, then from ₹99.** Billing turns on only when all of these exist; until then AmmaGPT is free.
    - Vercel → Storage / Marketplace → add **Upstash Redis** to the project (adds `KV_REST_API_URL` and `KV_REST_API_TOKEN`). It stores each learner's free-day start and subscription.
    - Razorpay Dashboard → Subscriptions → **Plans** → create a monthly plan for ₹99 and copy its `plan_…` id into `RAZORPAY_PLAN_ID`.
    - Razorpay Dashboard → Account & Settings → **API Keys** → set `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` (test-mode keys first, live keys once your account is activated).
 
-   Plans: ₹99/month (Razorpay Subscription, auto-renews), or one-time passes of ₹499 for 6 months and ₹899 for a year (Razorpay Orders, no renewal; a pass bought during the free week starts when it ends, and passes stack). Learners get 7 days free from their first sign-in (once per account). After that, Learn, Quiz and Flashcards show a paywall (notes, progress and settings stay usable), and the AI routes return `402`. Checkout uses Razorpay (UPI, Google Pay, cards, net banking). Learners can cancel from Settings and keep access until the paid month ends.
+   Plans: ₹99/month (Razorpay Subscription, auto-renews), or one-time passes of ₹499 for 6 months and ₹899 for a year (Razorpay Orders, no renewal; a pass bought during the free trial starts when it ends, and passes stack). Learners get 10 days free from their first sign-in (once per account). After that, Learn, Quiz and Flashcards show a paywall (notes, progress and settings stay usable), and the AI routes return `402`. Checkout uses Razorpay (UPI, Google Pay, cards, net banking). Learners can cancel from Settings and keep access until the paid month ends.
 5. **Redeploy** (Deployments → ⋯ → Redeploy) so the new variables take effect.
 
 AmmaGPT calls models through the [Vercel AI Gateway](https://vercel.com/ai-gateway). Create a key in the Vercel dashboard (AI Gateway → API Keys) and set `AI_GATEWAY_API_KEY`. When deployed on Vercel, the project's OIDC token authenticates automatically. To choose another model, set `AMMAGPT_MODEL` (default `anthropic/claude-sonnet-5.5`, or `claude-sonnet-5-5` when `ANTHROPIC_API_KEY` is set).

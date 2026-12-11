@@ -35,7 +35,7 @@ export function useBilling(initial: Access, user: SessionUser) {
   const [error, setError] = useState("");
   const [plansOpen, setPlansOpen] = useState(false);
 
-  // Flip to "expired" the moment the free week ends, without a reload.
+  // Flip to "expired" the moment the free trial ends, without a reload.
   useEffect(() => {
     if (!access.enabled || access.state !== "trial") return;
     const id = setInterval(() => {
@@ -160,7 +160,7 @@ export function PlanPicker({ billing }: { billing: Billing }) {
   );
 }
 
-/** Thin bar shown during the free week, with a pop-up to choose a plan. */
+/** Thin bar shown during the free trial, with a pop-up to choose a plan. */
 export function TrialBanner({ billing }: { billing: Billing }) {
   const a = billing.access;
   const [now, setNow] = useState(() => Date.now());
@@ -172,7 +172,7 @@ export function TrialBanner({ billing }: { billing: Billing }) {
   return (
     <>
       <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-saffron/15 px-4 py-1.5 text-center text-sm">
-        <span>🎁 Your free week: <b>{left(a.trialEndsAt - now)}</b> left</span>
+        <span>🎁 Your free trial: <b>{left(a.trialEndsAt - now)}</b> left</span>
         <button onClick={billing.openPlans} className="font-semibold text-terracotta underline-offset-2 hover:underline">
           See plans (from ₹99)
         </button>
@@ -183,7 +183,7 @@ export function TrialBanner({ billing }: { billing: Billing }) {
             <div className="mb-4 flex items-start">
               <div>
                 <h2 className="font-serif text-2xl font-semibold">Choose your Amma Plus plan</h2>
-                <p className="text-sm text-muted">6-month and 1-year passes start when your free week ends, so you don&apos;t lose any free days.</p>
+                <p className="text-sm text-muted">Plans you buy start when your 10 free days end, so you don&apos;t lose any free days.</p>
               </div>
               <button onClick={billing.closePlans} className="ml-auto text-xl text-muted hover:text-ink" aria-label="Close">✕</button>
             </div>
@@ -195,12 +195,12 @@ export function TrialBanner({ billing }: { billing: Billing }) {
   );
 }
 
-/** Shown in place of Learn, Quiz, Flashcards and MUN once the free week is over. */
+/** Shown in place of Learn, Quiz, Flashcards and MUN once the free trial is over. */
 export function Paywall({ billing }: { billing: Billing }) {
   return (
     <div className="mx-auto max-w-2xl px-5 py-12 text-center">
       <Logo size={80} className="mx-auto" />
-      <h2 className="mt-4 font-serif text-3xl font-semibold">Your free week is over</h2>
+      <h2 className="mt-4 font-serif text-3xl font-semibold">Your 10 free days are over</h2>
       <p className="mt-3 text-muted">
         I hope you enjoyed learning with Amma! Choose a plan to keep going. Your notes, progress and settings are all still here.
       </p>
@@ -268,7 +268,7 @@ export function SubscriptionCard({ billing }: { billing: Billing }) {
       ) : a.state === "trial" ? (
         <>
           <p className="text-sm text-muted">
-            You&apos;re on your free week, until{" "}
+            You&apos;re on your free trial, until{" "}
             {new Date(a.trialEndsAt).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}. Choose a plan
             anytime: {PRICE_LINE}.
           </p>
@@ -276,7 +276,7 @@ export function SubscriptionCard({ billing }: { billing: Billing }) {
         </>
       ) : (
         <>
-          <p className="text-sm text-muted">Your free week is over. Choose a plan to keep learning with Amma.</p>
+          <p className="text-sm text-muted">Your 10 free days are over. Choose a plan to keep learning with Amma.</p>
           <PlanPicker billing={billing} />
         </>
       )}

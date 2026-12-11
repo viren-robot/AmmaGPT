@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Privacy policy · AmmaGPT" };
 
 export default function Privacy() {
   return (
-    <LegalPage title="Privacy policy" updated="10 December 2026">
+    <LegalPage title="Privacy policy" updated="11 December 2026">
       <p>
         {OPERATOR_NAME} runs AmmaGPT. We collect as little as we can, and we never sell your data or use it for advertising. This page explains
         exactly what happens to your information.
@@ -19,7 +19,7 @@ export default function Privacy() {
         <li><b>Your chats and MUN drafts:</b> your conversations with Amma (your latest 50) and your MUN speeches and resolutions (your latest 20) are saved to your account in our database so you can reopen them on any device. Only you can see them. You can delete any of them, or erase everything in Settings.</li>
         <li><b>Your notes:</b> notes you write are saved to your account in our database, so you can open them on any device you sign in on. A copy is also kept in your browser so they work offline. Only you can see them. Deleting a note, or erasing everything in Settings, deletes it from our database too.</li>
         <li><b>Questions you ask:</b> when you chat, make a quiz or flashcards, or use MUN mode, your question is sent to our server together with your profile, notes and progress (and any research guide you upload), so the AI can tailor the answer. We pass it to the AI provider to write the answer. The conversation itself is saved to your account as described above; we don&apos;t use it for anything else.</li>
-        <li><b>Subscription records:</b> to run the free week and subscription, we store your account ID, your sign-in email (so we can help you with payments), when your free week started, and your Razorpay subscription ID and status. Nothing from your profile or notes is stored there.</li>
+        <li><b>Subscription records:</b> to run the free trial and subscription, we store your account ID, your sign-in email (so we can help you with payments), when your free trial started, and your Razorpay subscription ID and status. Nothing from your profile or notes is stored there.</li>
         <li><b>Technical logs:</b> our hosting provider keeps short-lived server logs (for example, which pages were requested and errors) to keep the service working and secure.</li>
       </ul>
 

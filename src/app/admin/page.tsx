@@ -24,7 +24,7 @@ const date = (t: number | null) =>
   t ? new Date(t).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "—";
 
 function planLabel(u: AdminUser) {
-  if (u.state === "trial") return "Free week";
+  if (u.state === "trial") return "Free trial";
   if (u.state === "expired") return "Expired";
   if (u.plan === "granted") return "Free access (admin)";
   return u.plan ? `${PLANS[u.plan].label}${u.plan === "monthly" && u.status === "cancelled" ? " (cancelled)" : ""}` : "Active";
@@ -81,7 +81,7 @@ async function Admin({ searchParams }: { searchParams: PageProps<"/admin">["sear
   const count = (f: (x: AdminUser) => boolean) => users.filter(f).length;
   const stats = [
     { label: "Accounts", value: users.length },
-    { label: "On free week", value: count((x) => x.state === "trial") },
+    { label: "On free trial", value: count((x) => x.state === "trial") },
     { label: "Monthly", value: count((x) => x.state === "active" && x.plan === "monthly") },
     { label: "6-month passes", value: count((x) => x.state === "active" && x.plan === "half") },
     { label: "1-year passes", value: count((x) => x.state === "active" && x.plan === "year") },
@@ -116,7 +116,7 @@ async function Admin({ searchParams }: { searchParams: PageProps<"/admin">["sear
             <tr>
               <th className="p-3">Account</th>
               <th className="p-3">Status</th>
-              <th className="p-3">Free week ends</th>
+              <th className="p-3">Free trial ends</th>
               <th className="p-3">Paid until</th>
               <th className="p-3">Give free access</th>
             </tr>

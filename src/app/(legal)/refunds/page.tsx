@@ -6,9 +6,9 @@ export const metadata: Metadata = { title: "Refunds & cancellation · AmmaGPT" }
 
 export default function Refunds() {
   return (
-    <LegalPage title="Refund and cancellation policy" updated="10 December 2026">
+    <LegalPage title="Refund and cancellation policy" updated="11 December 2026">
       <h2>Try before you pay</h2>
-      <p>Every new account gets a free week, once. You are only charged if you choose to subscribe.</p>
+      <p>Every new account gets 10 free days, once. You are only charged if you choose to subscribe.</p>
 
       <h2>No auto-renewal</h2>
       <ul>

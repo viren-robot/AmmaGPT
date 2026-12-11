@@ -5,7 +5,7 @@ import { redisEnabled, store } from "./redis";
 export { PLANS, type PlanId, type PrepaidPlan };
 
 /*
- * Free week (once per account), then a one-time pass (Razorpay Orders, no AutoPay mandate, no renewal):
+ * 10 free days (once per account), then a one-time pass (Razorpay Orders, no AutoPay mandate, no renewal):
  * ₹99 for 1 month, ₹499 for 6 months or ₹899 for a year. The older ₹99/month auto-renewing subscription
  * code is kept only for anyone who already started one.
  * Each learner's billing record lives in Redis under `billing:<userId>`.
@@ -17,8 +17,8 @@ const KEY_SECRET = process.env.RAZORPAY_KEY_SECRET;
 const PLAN_ID = process.env.RAZORPAY_PLAN_ID;
 
 export const billingEnabled = Boolean(redisEnabled && KEY_ID && KEY_SECRET && PLAN_ID);
-/** Free trial length: one week from an account's first sign-in, once per account. */
-export const TRIAL_MS = 7 * 24 * 60 * 60 * 1000;
+/** Free trial length: 10 days from an account's first sign-in, once per account. */
+export const TRIAL_MS = 10 * 24 * 60 * 60 * 1000;
 const GRACE_MS = 24 * 60 * 60 * 1000; // a renewal charge can land a little after the period ends
 const RECHECK_MS = 5 * 60 * 1000;
 
@@ -61,7 +61,7 @@ const key = (uid: string) => `billing:${uid}`;
 const USERS = "billing:users"; // every account that has a billing record, for the admin page
 
 async function load(uid: string): Promise<BillingRecord> {
-  // The first time we see a learner, their free week starts. It is never reset, so each account gets it once.
+  // The first time we see a learner, their 10 free days start. It is never reset, so each account gets it once.
   const isNew = Number(await redis!.hsetnx(key(uid), "trialStart", String(Date.now()))) === 1;
   if (isNew) await redis!.sadd(USERS, uid);
   const rec = (await redis!.hgetall(key(uid))) ?? {};
@@ -135,7 +135,7 @@ function toAccess(rec: BillingRecord): Access {
   };
 }
 
-/** Where this learner stands: free week, paid, or needs to subscribe. Fails open if billing storage is down. */
+/** Where this learner stands: free trial, paid, or needs to subscribe. Fails open if billing storage is down. */
 export async function getAccess(uid: string, email?: string | null): Promise<Access> {
   if (!billingEnabled) return { enabled: false };
   try {
@@ -154,12 +154,12 @@ export async function getAccess(uid: string, email?: string | null): Promise<Acc
   }
 }
 
-/** For the AI routes: a 402 response when the free week is over and there's no subscription. */
+/** For the AI routes: a 402 response when the free trial is over and there's no subscription. */
 export async function paywall(uid: string): Promise<Response | null> {
   const a = await getAccess(uid);
   if (a.enabled && a.state === "expired")
     return Response.json(
-      { error: "Your free week is over. Choose a plan (from ₹99) to keep learning with Amma.", code: "payment_required" },
+      { error: "Your 10 free days are over. Choose a plan (from ₹99) to keep learning with Amma.", code: "payment_required" },
       { status: 402 },
     );
   return null;
@@ -240,7 +240,7 @@ export async function verifyOrder(
   const given = Buffer.from(p.razorpay_signature, "hex");
   if (given.length !== expected.length || !timingSafeEqual(given, expected)) throw new Error("Invalid payment signature");
 
-  // Paid: the pass starts after the free week and after any time already paid for, so nothing is lost.
+  // Paid: the pass starts after the free trial and after any time already paid for, so nothing is lost.
   const from = Math.max(Date.now(), rec.paidUntil ?? 0, rec.trialStart + TRIAL_MS);
   const paidUntil = addMonths(from, PLANS[rec.orderPlan].months);
   const plan = rec.orderPlan;
