@@ -22,6 +22,9 @@ export type Store = {
   del: (key: string) => Promise<unknown>;
   sadd: (key: string, member: string) => Promise<unknown>;
   smembers: (key: string) => Promise<string[]>;
+  srem: (key: string, member: string) => Promise<unknown>;
+  set: (key: string, value: string) => Promise<unknown>;
+  get: (key: string) => Promise<string | null>;
   incr: (key: string) => Promise<number>;
   expire: (key: string, seconds: number) => Promise<unknown>;
 };
@@ -54,6 +57,9 @@ function makeStore(): Store {
       del: async (k) => (await tcp()).del(k),
       sadd: async (k, m) => (await tcp()).sAdd(k, m),
       smembers: async (k) => (await tcp()).sMembers(k),
+      srem: async (k, m) => (await tcp()).sRem(k, m),
+      set: async (k, v) => (await tcp()).set(k, v),
+      get: async (k) => (await (await tcp()).get(k)) as string | null,
       incr: async (k) => Number(await (await tcp()).incr(k)),
       expire: async (k, s) => (await tcp()).expire(k, s),
     };
@@ -68,6 +74,9 @@ function makeStore(): Store {
     del: (k) => r!.del(k),
     sadd: (k, m) => r!.sadd(k, m),
     smembers: (k) => r!.smembers(k),
+    srem: (k, m) => r!.srem(k, m),
+    set: (k, v) => r!.set(k, v),
+    get: (k) => r!.get<string>(k),
     incr: (k) => r!.incr(k),
     expire: (k, s) => r!.expire(k, s),
   };

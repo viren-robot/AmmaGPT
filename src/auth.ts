@@ -8,7 +8,20 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   pages: { signIn: "/sign-in", error: "/sign-in" },
   trustHost: true,
   callbacks: {
-    // Expose Google's stable account id so each learner gets their own profile.
+    /*
+     * One AmmaGPT account per Google account. Auth.js gives each sign-in a fresh random user id, so we use
+     * Google's permanent account id instead ("g-<google id>"). Sessions created before this used random ids;
+     * those are signed out once, and on the next sign-in their data is merged into the real account.
+     */
+    jwt({ token, account }) {
+      if (account) {
+        if (account.provider === "google" && account.providerAccountId) token.sub = `g-${account.providerAccountId}`;
+        return token;
+      }
+      if (!token.sub?.startsWith("g-")) return null;
+      return token;
+    },
+    // Expose the stable account id so each learner keeps their own plan, profile and notes.
     session({ session, token }) {
       if (session.user && token.sub) session.user.id = token.sub;
       return session;
