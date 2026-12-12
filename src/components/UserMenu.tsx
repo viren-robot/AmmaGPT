@@ -32,6 +32,7 @@ export default function UserMenu({ user }: { user: SessionUser }) {
           {user.isAdmin && (
             <a href="/admin" className="block rounded-xl px-3 py-2 text-sm hover:bg-cream">🔐 Admin</a>
           )}
+          <a href="mailto:ammagpttips@ammagpt.com?subject=AmmaGPT%20feedback" className="block rounded-xl px-3 py-2 text-sm hover:bg-cream">💡 Send feedback</a>
           <form action={signOutAction}>
             <button className="w-full rounded-xl px-3 py-2 text-left text-sm hover:bg-cream">Sign out</button>
           </form>

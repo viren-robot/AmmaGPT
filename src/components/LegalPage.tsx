@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Logo from "@/components/Logo";
-import { CONTACT_EMAIL, LEGAL_LINKS } from "@/lib/site";
+import { CONTACT_EMAIL, FEEDBACK_EMAIL, LEGAL_LINKS } from "@/lib/site";
 
 export function SiteFooter() {
   return (
@@ -12,6 +12,7 @@ export function SiteFooter() {
         {LEGAL_LINKS.map((l) => (
           <Link key={l.href} href={l.href} className="hover:text-ink">{l.label}</Link>
         ))}
+        <a href={`mailto:${FEEDBACK_EMAIL}?subject=AmmaGPT%20feedback`} className="hover:text-ink">Send feedback</a>
       </nav>
       <p className="mt-2">AmmaGPT can make mistakes. Check important facts with a teacher or textbook.</p>
     </footer>
