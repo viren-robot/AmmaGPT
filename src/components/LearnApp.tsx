@@ -6,6 +6,8 @@ import Chat, { type SavedChat } from "@/components/Chat";
 import History from "@/components/History";
 import Flashcards from "@/components/Flashcards";
 import Mun from "@/components/Mun";
+import Practice from "@/components/Practice";
+import WeeklyReport from "@/components/WeeklyReport";
 import Notes from "@/components/Notes";
 import ProfileForm from "@/components/Onboarding";
 import Quiz from "@/components/Quiz";
@@ -26,6 +28,7 @@ const TABS = [
   { id: "notes", label: "Notes", icon: "📒" },
   { id: "quiz", label: "Quiz", icon: "📝" },
   { id: "cards", label: "Flashcards", icon: "🃏" },
+  { id: "practice", label: "Practice", icon: "📘" },
   { id: "mun", label: "MUN", icon: "🌍" },
   { id: "me", label: "Progress", icon: "🌱" },
   { id: "settings", label: "Settings", icon: "⚙️" },
@@ -47,6 +50,7 @@ export default function LearnApp({ user, access }: { user: SessionUser; access: 
   const newChat = (prompt?: string) => setChat((c) => ({ key: c.key + 1, id: newSavedId(), prompt }));
   const [quizSeed, setQuizSeed] = useState<Seed | null>(null);
   const [cardSeed, setCardSeed] = useState<Seed | null>(null);
+  const [practiceSeed, setPracticeSeed] = useState<{ key: number; topic: string } | null>(null);
 
   if (!ready) return null;
   if (!profile) return <ProfileForm suggestedName={user.name.split(" ")[0] ?? ""} onDone={setProfile} />;
@@ -91,7 +95,7 @@ export default function LearnApp({ user, access }: { user: SessionUser; access: 
 
       <main className="min-h-0 flex-1 overflow-y-auto">
         {/* Chat stays mounted so the conversation survives tab switches. */}
-        {locked && (tab === "learn" || tab === "quiz" || tab === "cards" || tab === "mun") && <Paywall billing={billing} />}
+        {locked && (tab === "learn" || tab === "quiz" || tab === "cards" || tab === "mun" || tab === "practice") && <Paywall billing={billing} />}
         <div className={tab === "learn" && !locked ? "h-full" : "hidden"}>
           <Chat
             key={chat.key}
@@ -141,6 +145,22 @@ export default function LearnApp({ user, access }: { user: SessionUser; access: 
           />
         )}
         {tab === "cards" && !locked && <Flashcards key={cardSeed?.key ?? 0} seed={cardSeed} profile={profile} progress={progress} onTopic={addTopic} />}
+        {tab === "practice" && !locked && (
+          <Practice
+            key={practiceSeed?.key ?? 0}
+            seed={practiceSeed}
+            profile={profile}
+            progress={progress}
+            onFinish={(t, sc, n) => {
+              addTopic(t);
+              addQuiz(t, sc, n);
+            }}
+            onAsk={(prompt) => {
+              newChat(prompt);
+              setTab("learn");
+            }}
+          />
+        )}
         {tab === "settings" && (
           <Settings
             user={user}
@@ -155,6 +175,15 @@ export default function LearnApp({ user, access }: { user: SessionUser; access: 
         )}
         {tab === "me" && (
           <div className="mx-auto max-w-3xl space-y-5 px-5 py-8">
+            <WeeklyReport
+              profile={profile}
+              progress={progress}
+              notes={notes}
+              onPractise={(topic) => {
+                setPracticeSeed({ key: Date.now(), topic: topic.replace(/^[^:]+:\s*/, "") });
+                setTab("practice");
+              }}
+            />
             <section className="rounded-3xl border border-line bg-paper p-6">
               <div className="flex items-start justify-between">
                 <div>

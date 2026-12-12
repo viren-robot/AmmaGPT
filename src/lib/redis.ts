@@ -26,6 +26,7 @@ export type Store = {
   set: (key: string, value: string) => Promise<unknown>;
   get: (key: string) => Promise<string | null>;
   incr: (key: string) => Promise<number>;
+  hincrby: (key: string, field: string, by: number) => Promise<unknown>;
   expire: (key: string, seconds: number) => Promise<unknown>;
 };
 
@@ -61,6 +62,7 @@ function makeStore(): Store {
       set: async (k, v) => (await tcp()).set(k, v),
       get: async (k) => (await (await tcp()).get(k)) as string | null,
       incr: async (k) => Number(await (await tcp()).incr(k)),
+      hincrby: async (k, f, by) => (await tcp()).hIncrBy(k, f, by),
       expire: async (k, s) => (await tcp()).expire(k, s),
     };
   const r = redisEnabled ? new Redis({ url: REST_URL!, token: REST_TOKEN!, automaticDeserialization: false }) : null;
@@ -78,6 +80,7 @@ function makeStore(): Store {
     set: (k, v) => r!.set(k, v),
     get: (k) => r!.get<string>(k),
     incr: (k) => r!.incr(k),
+    hincrby: (k, f, by) => r!.hincrby(k, f, by),
     expire: (k, s) => r!.expire(k, s),
   };
 }

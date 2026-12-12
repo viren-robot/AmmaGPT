@@ -7,7 +7,8 @@ import { auth } from "@/auth";
 import Logo from "@/components/Logo";
 import { hasAdminCookie, isAdminEmail } from "@/lib/admin";
 import { getAiHealth } from "@/lib/ai-health";
-import { billingEnabled, listUsers, PLANS, type AdminUser } from "@/lib/billing";
+import { LIMITS, PRICE, usageSummary, type Period } from "@/lib/usage";
+import { billingEnabled, emailsOf, listUsers, PLANS, type AdminUser } from "@/lib/billing";
 import { grantAction, lockAction, revokeAction, unlockAction } from "./actions";
 
 export const metadata: Metadata = { title: "Admin · AmmaGPT", robots: { index: false, follow: false } };
@@ -78,7 +79,11 @@ async function Admin({ searchParams }: { searchParams: PageProps<"/admin">["sear
       </Shell>
     );
 
-  const [users, ai] = await Promise.all([listUsers(), getAiHealth()]);
+  const [users, ai, usage] = await Promise.all([listUsers(), getAiHealth(), usageSummary()]);
+  const topEmails = await emailsOf(usage.topUsers.map((t) => t.uid));
+  const paying = users.filter((x) => x.state === "active" && x.plan && x.plan !== "granted").length;
+  const rupees = (n: number) => `₹${n < 10 ? n.toFixed(2) : Math.round(n).toLocaleString("en-IN")}`;
+  const maxDay = Math.max(0.01, ...usage.days.map((d) => d.inr));
   const when = (t: number | null) => (t ? new Date(t).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
   const count = (f: (x: AdminUser) => boolean) => users.filter(f).length;
   const stats = [
@@ -125,6 +130,62 @@ async function Admin({ searchParams }: { searchParams: PageProps<"/admin">["sear
             <div className="mt-1 text-xs text-muted">{s.label}</div>
           </div>
         ))}
+      </div>
+
+      <h2 className="mt-10 font-serif text-xl font-semibold">AI usage &amp; cost</h2>
+      <div className="mt-3 grid gap-3 sm:grid-cols-3">
+        {([["Today", usage.today], ["Last 7 days", usage.week], ["Last 30 days", usage.month]] as [string, Period][]).map(([label, p]) => (
+          <div key={label} className="rounded-2xl border border-line bg-paper p-4">
+            <div className="text-xs text-muted">{label}</div>
+            <div className="font-serif text-3xl font-semibold">{rupees(p.inr)}</div>
+            <div className="mt-1 text-xs text-muted">
+              {p.requests.toLocaleString("en-IN")} AI requests · {Math.round((p.input + p.output) / 1000).toLocaleString("en-IN")}K tokens
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="mt-3 rounded-2xl border border-line bg-paper p-4">
+        <div className="mb-2 text-xs text-muted">Daily AI cost, last 14 days</div>
+        <div className="flex h-24 items-end gap-1">
+          {usage.days.map((d) => (
+            <div key={d.date} className="flex flex-1 flex-col items-center gap-1" title={`${d.date}: ${rupees(d.inr)}`}>
+              <div className="w-full rounded-t bg-saffron" style={{ height: `${Math.max(2, (d.inr / maxDay) * 80)}px` }} />
+              <span className="text-[10px] text-muted">{d.date.slice(8)}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="mt-3 grid gap-3 lg:grid-cols-2">
+        <div className="rounded-2xl border border-line bg-paper p-4 text-sm">
+          <div className="mb-2 font-semibold">Heaviest users (last 30 days)</div>
+          {usage.topUsers.length === 0 ? (
+            <p className="text-muted">No AI usage recorded yet.</p>
+          ) : (
+            <ol className="space-y-1">
+              {usage.topUsers.map((t) => (
+                <li key={t.uid} className="flex justify-between gap-3">
+                  <span className="truncate">{topEmails[t.uid] ?? `${t.uid.slice(0, 10)}…`}</span>
+                  <span className="font-semibold">{rupees(t.inr)}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+        <div className="rounded-2xl border border-line bg-paper p-4 text-sm text-muted">
+          <div className="mb-2 font-semibold text-ink">How this is worked out</div>
+          <p>
+            Estimated from the tokens each request used, at ${PRICE.input} / ${PRICE.output} per million input / output tokens (Claude Sonnet 5.5) and ₹
+            {PRICE.inr} per dollar. Your Anthropic bill is the exact figure.
+          </p>
+          <p className="mt-2">
+            Daily fair-use limits per learner: {LIMITS.chat} messages, {LIMITS.practice} quizzes/flashcards/practice sets, {LIMITS.mun} MUN drafts.
+          </p>
+          {paying > 0 && (
+            <p className="mt-2">
+              Last 30 days: about {rupees(usage.month.inr / paying)} of AI per paying learner (all usage ÷ {paying} paying).
+            </p>
+          )}
+        </div>
       </div>
 
       <h2 className="mt-10 font-serif text-xl font-semibold">Accounts</h2>

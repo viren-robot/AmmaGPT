@@ -64,8 +64,8 @@ const BENEFITS = [
 const EVENING = [
   { n: "1", title: "Clear today's doubts", body: "Your child asks about anything from class they didn't understand. Amma explains it simply, at their level, and checks they've got it." },
   { n: "2", title: "Practise with a quick quiz", body: "Five questions on the topic, pitched at the right level, with a kind explanation for every answer, right or wrong." },
-  { n: "3", title: "Revise before tests", body: "Flashcards with memory hooks, and quizzes made straight from their own class notes, so revision is quick and focused." },
-  { n: "4", title: "You see the progress", body: "The Progress page shows topics studied, every quiz score and their average, so you know where they stand." },
+  { n: "3", title: "Practise chapter by chapter", body: "Textbook-style questions for any chapter (MCQs, short and long answers, numericals) with model answers, plus flashcards and quizzes from their own notes." },
+  { n: "4", title: "You get a weekly report", body: "A simple weekly summary of topics studied, quiz scores, strengths and what needs practice, ready to share on WhatsApp." },
 ];
 
 const LEARNERS = [
@@ -87,7 +87,7 @@ const FAQS = [
     a: "No. Amma is built to teach: she explains the method step by step, asks your child to try each step, and checks their understanding with questions. She gives a full worked answer only when your child asks her to check their work or is stuck after trying.",
   },
   { q: "Which classes and boards does it cover?", a: "From primary school to Class 12 and beyond, for CBSE, ICSE, State boards, IB and IGCSE. Your child picks their grade, board and subjects, and Amma follows that syllabus." },
-  { q: "How can I see how my child is doing?", a: "Open the Progress page on your child's account to see the topics they've studied, every quiz they've taken with scores, and their average score." },
+  { q: "How can I see how my child is doing?", a: "Open the Progress page on your child's account. A weekly report shows the topics they studied, quiz scores, what they're doing well in and what needs more practice, and you can share it on WhatsApp in one tap." },
   { q: "Is it safe and private?", a: "Your child's notes, chats, MUN drafts, profile and progress are saved privately to their own account, so they're available on any device they sign in on. Only they can see them. We never sell data or show ads, and you can erase everything from Settings anytime. Questions are sent to our AI provider only to write Amma's answers. Read our privacy policy for the full details." },
   { q: "How much does it cost?", a: "The first 10 days are free (once per account). After that, choose ₹99 for 1 month, or save with ₹499 for 6 months or ₹899 for a year. Every plan is a single payment with no auto-renewal and no AutoPay, so you're never charged by surprise. Every plan covers every subject." },
   { q: "Can it make mistakes?", a: "Like any AI, it occasionally can. Amma is told to say when she isn't sure, and we suggest checking important facts with your child's teacher or textbook." },

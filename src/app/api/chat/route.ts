@@ -4,6 +4,7 @@ import { paywall } from "@/lib/billing";
 import { MODEL } from "@/lib/model";
 import { requireUser } from "@/lib/session";
 import { aiErrorMessage, recordAiSuccess } from "@/lib/ai-health";
+import { checkLimit, recordUsage } from "@/lib/usage";
 import { buildInstructions, emptyProgress, notesSchema, profileSchema, progressSchema } from "@/lib/profile";
 
 export const maxDuration = 60;
@@ -31,6 +32,8 @@ export async function POST(req: Request) {
   if ("error" in u) return u.error;
   const blocked = await paywall(u.uid);
   if (blocked) return blocked;
+  const limited = await checkLimit(u.uid, "chat");
+  if (limited) return limited;
 
   const parsed = bodySchema.safeParse(await req.json());
   if (!parsed.success) return Response.json({ error: "Invalid request" }, { status: 400 });
@@ -45,7 +48,10 @@ export async function POST(req: Request) {
       "Format with Markdown. Keep answers focused; offer to go deeper rather than writing walls of text.",
     ),
     messages: await convertToModelMessages(withoutReasoning(messages as UIMessage[])),
-    onFinish: () => recordAiSuccess(),
+    onFinish: ({ totalUsage }) => {
+      recordAiSuccess();
+      recordUsage(u.uid, totalUsage);
+    },
   });
 
   return createUIMessageStreamResponse({ stream: toUIMessageStream({ stream: result.stream, onError: aiErrorMessage }) });

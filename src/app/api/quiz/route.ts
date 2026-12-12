@@ -4,6 +4,7 @@ import { paywall } from "@/lib/billing";
 import { MODEL } from "@/lib/model";
 import { requireUser } from "@/lib/session";
 import { aiErrorMessage, recordAiSuccess } from "@/lib/ai-health";
+import { checkLimit, recordUsage } from "@/lib/usage";
 import { NOTE_BODY_MAX, buildInstructions, emptyProgress, profileSchema, progressSchema } from "@/lib/profile";
 
 export const maxDuration = 60;
@@ -33,6 +34,8 @@ export async function POST(req: Request) {
   if ("error" in u) return u.error;
   const blocked = await paywall(u.uid);
   if (blocked) return blocked;
+  const limited = await checkLimit(u.uid, "practice");
+  if (limited) return limited;
 
   const parsed = bodySchema.safeParse(await req.json());
   if (!parsed.success) return Response.json({ error: "Invalid request" }, { status: 400 });
@@ -43,13 +46,14 @@ export async function POST(req: Request) {
     : "";
 
   try {
-    const { output } = await generateText({
+    const { output, usage } = await generateText({
       model: MODEL,
       instructions: buildInstructions(profile, progress),
       output: Output.object({ schema: quizSchema }),
       prompt: `Create a ${count}-question multiple-choice quiz on "${topic}" pitched exactly at this learner's level and syllabus. Use their interests in the scenarios where natural. Exactly 4 options each, one correct.${fromNote}`,
     });
     recordAiSuccess();
+    recordUsage(u.uid, usage);
     return Response.json(output);
   } catch (e) {
     return Response.json({ error: aiErrorMessage(e) }, { status: 502 });

@@ -35,13 +35,18 @@ export type Profile = z.infer<typeof profileSchema>;
 export const progressSchema = z.object({
   topics: z.array(str(80)).max(50).default([]),
   quizzes: z
-    .array(z.object({ topic: str(80), score: z.number(), total: z.number() }))
+    .array(z.object({ topic: str(80), score: z.number(), total: z.number(), at: z.number().optional() }))
     .max(50)
+    .default([]),
+  /** When each topic was studied, for the weekly report. */
+  log: z
+    .array(z.object({ topic: str(80), at: z.number() }))
+    .max(200)
     .default([]),
 });
 export type Progress = z.infer<typeof progressSchema>;
 
-export const emptyProgress: Progress = { topics: [], quizzes: [] };
+export const emptyProgress: Progress = { topics: [], quizzes: [], log: [] };
 
 export const DEFAULT_PROFILE: Profile = {
   name: "",

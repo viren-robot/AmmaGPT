@@ -266,11 +266,17 @@ export function useLearner(uid: string) {
       addTopic: (topic: string) => {
         const p = get(uid).progress;
         const t = topic.slice(0, 80);
-        update(uid, { progress: { ...p, topics: [...p.topics.filter((x) => x.toLowerCase() !== t.toLowerCase()), t].slice(-50) } });
+        update(uid, {
+          progress: {
+            ...p,
+            topics: [...p.topics.filter((x) => x.toLowerCase() !== t.toLowerCase()), t].slice(-50),
+            log: [...(p.log ?? []), { topic: t, at: Date.now() }].slice(-200),
+          },
+        });
       },
       addQuiz: (topic: string, score: number, total: number) => {
         const p = get(uid).progress;
-        update(uid, { progress: { ...p, quizzes: [...p.quizzes, { topic: topic.slice(0, 80), score, total }].slice(-50) } });
+        update(uid, { progress: { ...p, quizzes: [...p.quizzes, { topic: topic.slice(0, 80), score, total, at: Date.now() }].slice(-50) } });
       },
       /** Creates an empty note and returns its id. */
       addNote: (subject = "") => {

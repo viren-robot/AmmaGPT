@@ -20,6 +20,15 @@ function forSaving(messages: UIMessage[]): UIMessage[] {
   return out;
 }
 
+/** Server errors arrive as JSON text ({"error": "…"}); show just the friendly message. */
+function readableError(message: string) {
+  try {
+    const e = JSON.parse(message) as { error?: string };
+    if (e.error) return e.error;
+  } catch {}
+  return message.startsWith("Amma") || message.startsWith("You") ? message : `Something went wrong: ${message}`;
+}
+
 const titleOf = (messages: UIMessage[]) => {
   const first = messages.find((m) => m.role === "user")?.parts.find((p) => p.type === "text");
   return (first && "text" in first ? first.text : "Chat").replace(/\s+/g, " ").slice(0, 80);
@@ -146,7 +155,7 @@ export default function Chat({
             </div>
           ))}
           {status === "submitted" && <div className="pl-11 text-sm text-muted">Amma is thinking…</div>}
-          {error && <div className="rounded-xl bg-red-50 p-3 text-sm text-red-700">Something went wrong: {error.message}</div>}
+          {error && <div className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{readableError(error.message)}</div>}
           {saveError && <div className="text-center text-xs text-terracotta">This chat couldn&apos;t be saved to your account: {saveError}</div>}
           <div ref={bottom} />
         </div>

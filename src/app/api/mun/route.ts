@@ -5,6 +5,7 @@ import { MODEL } from "@/lib/model";
 import { buildInstructions, emptyProgress, profileSchema, progressSchema } from "@/lib/profile";
 import { requireUser } from "@/lib/session";
 import { aiErrorMessage, recordAiSuccess } from "@/lib/ai-health";
+import { checkLimit, recordUsage } from "@/lib/usage";
 
 export const maxDuration = 120;
 
@@ -58,6 +59,8 @@ export async function POST(req: Request) {
   if ("error" in u) return u.error;
   const blocked = await paywall(u.uid);
   if (blocked) return blocked;
+  const limited = await checkLimit(u.uid, "mun");
+  if (limited) return limited;
 
   const parsed = bodySchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "Please fill in the committee, country and agenda. PDFs must be under 3 MB." }, { status: 400 });
@@ -81,13 +84,14 @@ Base everything on the research guide. If the guide doesn't cover something, rel
   else if (b.guideText) content.push({ type: "text", text: `<research_guide name="${b.guideName.replace(/"/g, "'")}">\n${b.guideText}\n</research_guide>` });
 
   try {
-    const { output } = await generateText({
+    const { output, usage } = await generateText({
       model: MODEL,
       instructions: buildInstructions(b.profile, b.progress, [], "You are also an experienced MUN coach. Use British/UN spelling in formal documents."),
       output: Output.object({ schema: munSchema }),
       messages: [{ role: "user", content }],
     });
     recordAiSuccess();
+    recordUsage(u.uid, usage);
     return Response.json(output);
   } catch (e) {
     return Response.json({ error: aiErrorMessage(e) }, { status: 502 });

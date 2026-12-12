@@ -337,3 +337,16 @@ export async function revokeGrant(uid: string) {
   const rec = await load(uid);
   if (rec.status === "granted") await save(uid, { paidUntil: Date.now(), status: "revoked" });
 }
+
+/** Sign-in emails for some accounts (admin only). */
+export async function emailsOf(uids: string[]): Promise<Record<string, string | null>> {
+  if (!billingEnabled) return {};
+  const out: Record<string, string | null> = {};
+  await Promise.all(
+    uids.map(async (uid) => {
+      const e = await redis!.hget(key(uid), "email");
+      out[uid] = e ? String(e) : null;
+    }),
+  );
+  return out;
+}
