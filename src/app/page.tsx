@@ -87,6 +87,12 @@ const LEARNERS = [
   },
 ];
 
+const PLAN_CARDS = [
+  { label: "1 month", price: "₹99", note: "Try a month. Pay once.", best: false },
+  { label: "6 months", price: "₹499", note: "About ₹83 a month. Save ₹95.", best: false },
+  { label: "1 year", price: "₹899", note: "About ₹75 a month. Save ₹289.", best: true },
+];
+
 const FAQS = [
   {
     q: "Will it just do my child's homework for them?",
@@ -114,6 +120,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
         <nav className="ml-auto flex items-center gap-5 text-sm font-semibold">
           <a href="#why" className="hidden text-muted hover:text-ink sm:inline">Why AmmaGPT</a>
           <a href="#how" className="hidden text-muted hover:text-ink md:inline">How it works</a>
+          <a href="#pricing" className="hidden text-muted hover:text-ink sm:inline">Pricing</a>
           <a href="#faq" className="hidden text-muted hover:text-ink md:inline">Questions</a>
           <Suspense
             fallback={
@@ -228,13 +235,29 @@ export default function Home({ searchParams }: PageProps<"/">) {
         </div>
       </section>
 
-      {/* Value */}
-      <section className="mx-auto max-w-4xl px-5 py-20 text-center">
+      {/* Pricing */}
+      <section id="pricing" className="mx-auto max-w-5xl px-5 py-20 text-center">
         <h2 className="font-serif text-4xl font-semibold">Every subject. Every evening. About ₹3 a day.</h2>
         <p className="mx-auto mt-3 max-w-2xl text-muted">
-          One simple plan covers maths, science, languages, social studies and more, with unlimited questions, quizzes and revision. Try it
-          free for 10 days, then choose ₹99 for a month, ₹499 for 6 months or ₹899 for a whole year. Every plan is a single payment with no auto-renewal.
+          Start with <b className="text-ink">10 days free</b>. Then pick a plan. Each one covers every subject, with unlimited questions, quizzes,
+          chapter practice and weekly reports. You pay once: no AutoPay, no auto-renewal.
         </p>
+        <div className="mt-10 grid gap-4 text-left sm:grid-cols-3">
+          {PLAN_CARDS.map((c) => (
+            <div key={c.label} className={`relative rounded-3xl border-2 bg-paper p-6 ${c.best ? "border-terracotta shadow-md" : "border-line"}`}>
+              {c.best && <span className="absolute -top-3 right-5 rounded-full bg-leaf px-3 py-1 text-xs font-bold text-white">Best value</span>}
+              <p className="text-sm font-semibold text-muted">{c.label}</p>
+              <p className="mt-1 font-serif text-4xl font-semibold">{c.price}</p>
+              <p className="mt-1 text-sm text-muted">{c.note}</p>
+            </div>
+          ))}
+        </div>
+        <div className="mt-8">
+          <Suspense fallback={<Link href={START.href} className={HERO_BTN}>Try it free for 10 days</Link>}>
+            <PrimaryButton className={HERO_BTN} />
+          </Suspense>
+        </div>
+        <p className="mt-4 text-sm text-muted">🎁 Invited by a friend? You get 20% off your first plan.</p>
         <div className="mt-6 flex flex-wrap justify-center gap-2 text-sm">
           {["🔒 Private, never sold", "🚫 No ads", "💳 No AutoPay, no surprise charges", "🗣️ Many Indian languages"].map((t) => (
             <span key={t} className="rounded-full border border-line bg-paper px-3 py-1.5">{t}</span>

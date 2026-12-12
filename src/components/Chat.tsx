@@ -76,11 +76,13 @@ export default function Chat({
       .catch((e: Error) => setSaveError(e.message));
   }, [status, messages, chatId, onSaved]);
   const [input, setInput] = useState("");
-  const bottom = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
   const busy = status === "submitted" || status === "streaming";
 
   useEffect(() => {
-    bottom.current?.scrollIntoView({ behavior: "smooth" });
+    // Scroll only the chat area (scrollIntoView would also scroll the page on phones and hide the top bar).
+    const el = scroller.current;
+    if (el && messages.length) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
   }, [messages]);
 
   // A prompt handed over from elsewhere (the chat is re-keyed for each one).
@@ -114,7 +116,7 @@ export default function Chat({
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex-1 overflow-y-auto px-4 py-6">
+      <div ref={scroller} className="flex-1 overflow-y-auto px-4 py-6">
         <div className="mx-auto max-w-3xl space-y-5">
           {messages.length === 0 && (
             <div className="py-8 text-center">
@@ -157,7 +159,6 @@ export default function Chat({
           {status === "submitted" && <div className="pl-11 text-sm text-muted">Amma is thinking…</div>}
           {error && <div className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{readableError(error.message)}</div>}
           {saveError && <div className="text-center text-xs text-terracotta">This chat couldn&apos;t be saved to your account: {saveError}</div>}
-          <div ref={bottom} />
         </div>
       </div>
 

@@ -60,18 +60,19 @@ export default function LearnApp({ user, access }: { user: SessionUser; access: 
   return (
     <div className="flex h-dvh flex-col">
       <header className="border-b border-line bg-paper/80 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-3">
-          <Link href="/" className="flex items-center gap-2">
+        <div className="mx-auto flex max-w-5xl items-center gap-2 px-3 py-3 sm:gap-3 sm:px-4">
+          <Link href="/" className="flex shrink-0 items-center gap-2">
             <Logo size={34} />
             <span className="hidden font-serif text-xl font-semibold md:inline">AmmaGPT</span>
           </Link>
-          <nav className="ml-auto flex gap-0.5 sm:gap-1">
+          {/* On small phones the tabs scroll sideways so New, History and the profile menu always fit. */}
+          <nav className="no-scrollbar ml-auto flex min-w-0 gap-0.5 overflow-x-auto sm:gap-1">
             {TABS.map((t) => (
               <button
                 key={t.id}
                 onClick={() => setTab(t.id)}
                 title={t.label}
-                className={`rounded-full px-2.5 py-1.5 text-sm font-semibold transition ${tab === t.id ? "bg-terracotta text-white" : "text-muted hover:bg-cream"}`}
+                className={`shrink-0 rounded-full px-2.5 py-1.5 text-sm font-semibold transition ${tab === t.id ? "bg-terracotta text-white" : "text-muted hover:bg-cream"}`}
               >
                 <span className="lg:mr-1">{t.icon}</span>
                 <span className="hidden lg:inline">{t.label}</span>
@@ -80,10 +81,10 @@ export default function LearnApp({ user, access }: { user: SessionUser; access: 
           </nav>
           {tab === "learn" && !locked && (
             <>
-              <button onClick={() => setHistoryOpen(true)} className="rounded-full border border-line px-3 py-1.5 text-sm" title="Past chats">
+              <button onClick={() => setHistoryOpen(true)} className="shrink-0 rounded-full border border-line px-2.5 py-1.5 text-sm sm:px-3" title="Past chats">
                 🕘<span className="hidden sm:inline"> History</span>
               </button>
-              <button onClick={() => newChat()} className="rounded-full border border-line px-3 py-1.5 text-sm" title="New conversation">
+              <button onClick={() => newChat()} className="shrink-0 rounded-full border border-line px-2.5 py-1.5 text-sm sm:px-3" title="New conversation">
                 ＋<span className="hidden sm:inline"> New</span>
               </button>
             </>

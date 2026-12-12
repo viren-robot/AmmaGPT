@@ -17,7 +17,7 @@ export default function UserMenu({ user }: { user: SessionUser }) {
 
   const initial = (user.name || "?").charAt(0).toUpperCase();
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className="relative shrink-0">
       <button onClick={() => setOpen((o) => !o)} className="block h-9 w-9 overflow-hidden rounded-full border border-line bg-saffron/20" aria-label="Account menu">
         {user.image ? (
           // eslint-disable-next-line @next/next/no-img-element -- small avatar from Google, no need for image optimisation

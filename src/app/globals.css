@@ -54,3 +54,7 @@ body {
 .legal ul { list-style: disc; padding-left: 1.4rem; }
 .legal li { margin: 0.3rem 0; }
 .legal a { color: var(--terracotta); text-decoration: underline; }
+
+/* Sideways-scrolling tab row without a visible scrollbar */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
