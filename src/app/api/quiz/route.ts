@@ -3,7 +3,8 @@ import { z } from "zod";
 import { paywall } from "@/lib/billing";
 import { MODEL } from "@/lib/model";
 import { requireUser } from "@/lib/session";
-import { NOTE_BODY_MAX, buildInstructions, emptyProgress, friendlyError, profileSchema, progressSchema } from "@/lib/profile";
+import { aiErrorMessage, recordAiSuccess } from "@/lib/ai-health";
+import { NOTE_BODY_MAX, buildInstructions, emptyProgress, profileSchema, progressSchema } from "@/lib/profile";
 
 export const maxDuration = 60;
 
@@ -48,8 +49,9 @@ export async function POST(req: Request) {
       output: Output.object({ schema: quizSchema }),
       prompt: `Create a ${count}-question multiple-choice quiz on "${topic}" pitched exactly at this learner's level and syllabus. Use their interests in the scenarios where natural. Exactly 4 options each, one correct.${fromNote}`,
     });
+    recordAiSuccess();
     return Response.json(output);
   } catch (e) {
-    return Response.json({ error: friendlyError(e) }, { status: 502 });
+    return Response.json({ error: aiErrorMessage(e) }, { status: 502 });
   }
 }

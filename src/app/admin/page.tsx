@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { auth } from "@/auth";
 import Logo from "@/components/Logo";
 import { hasAdminCookie, isAdminEmail } from "@/lib/admin";
+import { getAiHealth } from "@/lib/ai-health";
 import { billingEnabled, listUsers, PLANS, type AdminUser } from "@/lib/billing";
 import { grantAction, lockAction, revokeAction, unlockAction } from "./actions";
 
@@ -77,7 +78,8 @@ async function Admin({ searchParams }: { searchParams: PageProps<"/admin">["sear
       </Shell>
     );
 
-  const users = await listUsers();
+  const [users, ai] = await Promise.all([listUsers(), getAiHealth()]);
+  const when = (t: number | null) => (t ? new Date(t).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "");
   const count = (f: (x: AdminUser) => boolean) => users.filter(f).length;
   const stats = [
     { label: "People", value: users.length },
@@ -97,6 +99,22 @@ async function Admin({ searchParams }: { searchParams: PageProps<"/admin">["sear
           <button className="rounded-xl border border-line px-4 py-2 text-sm font-semibold hover:border-terracotta">Lock admin</button>
         </form>
       </div>
+      {ai.outOfCredits && (
+        <div className="mb-4 rounded-2xl border-2 border-terracotta bg-terracotta/10 p-4">
+          <p className="font-semibold text-terracotta">⚠️ Your AI credits have run out. Amma can&apos;t answer learners right now.</p>
+          <p className="mt-1 text-sm">
+            Since {when(ai.firstFailAt)} · {ai.failCount} failed request{ai.failCount === 1 ? "" : "s"} · last at {when(ai.lastFailAt)}. Learners see
+            &ldquo;Amma is taking a short break&rdquo;.
+          </p>
+          <p className="mt-2 text-sm">
+            Add credits at{" "}
+            <a href="https://console.anthropic.com/settings/billing" target="_blank" rel="noreferrer" className="font-semibold text-terracotta underline">
+              console.anthropic.com → Billing
+            </a>
+            . This warning clears itself as soon as Amma answers someone again. Tip: turn on <b>auto-reload</b> there so this doesn&apos;t happen again.
+          </p>
+        </div>
+      )}
       {!billingEnabled && <p className="mb-4 rounded-xl bg-saffron/15 p-3 text-sm">Payments or the database aren&apos;t configured, so there are no accounts to show.</p>}
       {(e || ok) && <p className={`mb-4 rounded-xl p-3 text-sm ${e ? "bg-terracotta/10 text-terracotta" : "bg-leaf/10 text-leaf"}`}>{e ?? ok}</p>}
 

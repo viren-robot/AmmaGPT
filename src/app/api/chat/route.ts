@@ -3,7 +3,8 @@ import { z } from "zod";
 import { paywall } from "@/lib/billing";
 import { MODEL } from "@/lib/model";
 import { requireUser } from "@/lib/session";
-import { buildInstructions, emptyProgress, friendlyError, notesSchema, profileSchema, progressSchema } from "@/lib/profile";
+import { aiErrorMessage, recordAiSuccess } from "@/lib/ai-health";
+import { buildInstructions, emptyProgress, notesSchema, profileSchema, progressSchema } from "@/lib/profile";
 
 export const maxDuration = 60;
 
@@ -44,7 +45,8 @@ export async function POST(req: Request) {
       "Format with Markdown. Keep answers focused; offer to go deeper rather than writing walls of text.",
     ),
     messages: await convertToModelMessages(withoutReasoning(messages as UIMessage[])),
+    onFinish: () => recordAiSuccess(),
   });
 
-  return createUIMessageStreamResponse({ stream: toUIMessageStream({ stream: result.stream, onError: friendlyError }) });
+  return createUIMessageStreamResponse({ stream: toUIMessageStream({ stream: result.stream, onError: aiErrorMessage }) });
 }

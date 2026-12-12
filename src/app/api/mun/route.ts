@@ -2,8 +2,9 @@ import { generateText, Output, type UserContent } from "ai";
 import { z } from "zod";
 import { paywall } from "@/lib/billing";
 import { MODEL } from "@/lib/model";
-import { buildInstructions, emptyProgress, friendlyError, profileSchema, progressSchema } from "@/lib/profile";
+import { buildInstructions, emptyProgress, profileSchema, progressSchema } from "@/lib/profile";
 import { requireUser } from "@/lib/session";
+import { aiErrorMessage, recordAiSuccess } from "@/lib/ai-health";
 
 export const maxDuration = 120;
 
@@ -86,8 +87,9 @@ Base everything on the research guide. If the guide doesn't cover something, rel
       output: Output.object({ schema: munSchema }),
       messages: [{ role: "user", content }],
     });
+    recordAiSuccess();
     return Response.json(output);
   } catch (e) {
-    return Response.json({ error: friendlyError(e) }, { status: 502 });
+    return Response.json({ error: aiErrorMessage(e) }, { status: 502 });
   }
 }
