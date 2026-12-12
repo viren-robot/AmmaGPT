@@ -257,7 +257,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
             <PrimaryButton className={HERO_BTN} />
           </Suspense>
         </div>
-        <p className="mt-4 text-sm text-muted">🎁 Invited by a friend? You get 20% off your first plan.</p>
+        <p className="mt-4 text-sm text-muted">🎁 Got a referral code from a friend? Enter it when you choose a plan for 20% off.</p>
         <div className="mt-6 flex flex-wrap justify-center gap-2 text-sm">
           {["🔒 Private, never sold", "🚫 No ads", "💳 No AutoPay, no surprise charges", "🗣️ Many Indian languages"].map((t) => (
             <span key={t} className="rounded-full border border-line bg-paper px-3 py-1.5">{t}</span>

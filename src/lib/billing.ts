@@ -62,6 +62,8 @@ export type Access =
       monthlyActive: boolean;
       /** Percent off this learner's next purchase (friend referral), or 0. */
       discount: number;
+      /** Can still enter a friend's referral code (never bought a plan, no code yet). */
+      canUseCode: boolean;
     };
 
 const key = (uid: string) => `billing:${uid}`;
@@ -149,6 +151,7 @@ function toAccess(rec: BillingRecord): Access {
     plan: paid && !granted ? (rec.plan ?? null) : null,
     monthlyActive: paid && !granted && rec.plan === "monthly" && rec.status !== "prepaid" && !cancelling,
     discount: rec.referredBy && !rec.refUsed ? REF_PERCENT : 0,
+    canUseCode: !rec.referredBy && !hasBought(rec),
   };
 }
 
@@ -402,17 +405,38 @@ export async function getReferral(uid: string) {
   return { code, joined: Number(raw.refJoined ?? 0), paid: Number(raw.refPaid ?? 0), percent: REF_PERCENT, rewardDays: REF_REWARD_DAYS };
 }
 
-/** Links a brand-new account to the friend whose code it signed up with. Ignored for older accounts or self-referral. */
-export async function applyReferral(uid: string, email: string | null | undefined, code: string) {
-  if (!billingEnabled || !/^[A-Z0-9]{6}$/.test(code)) return;
+/** Has this account ever paid for a plan? (Admin-given free days don't count.) */
+function hasBought(rec: BillingRecord) {
+  return Boolean(rec.plan || rec.subId || rec.refUsed);
+}
+
+/** Tidies what a learner typed ("ab c-12 3" → "ABC123"). */
+export const cleanCode = (code: string) => code.toUpperCase().replace(/[^A-Z0-9]/g, "");
+
+/**
+ * A learner enters a friend's referral code. Works once per account, before its first purchase.
+ * Returns null on success, or a friendly reason it didn't work.
+ */
+export async function redeemReferral(uid: string, email: string | null | undefined, raw: string): Promise<string | null> {
+  if (!billingEnabled) return "Referral codes aren't available right now.";
+  const code = cleanCode(raw);
+  if (!/^[A-Z0-9]{6}$/.test(code)) return "Referral codes are 6 letters and numbers, like K7MPQ2.";
   const rec = await load(uid);
-  if (rec.referredBy || Date.now() - rec.trialStart > 60 * 60 * 1000) return; // only within the first hour of a new account
   const referrer = await redis!.get(`ref:${code}`);
-  if (!referrer || referrer === uid) return;
+  if (!referrer) return "That code doesn't exist. Check it with your friend and try again.";
+  if (rec.referredBy) return rec.referredBy === referrer ? null : "You've already used a friend's code.";
+  if (hasBought(rec)) return "Friend codes are for your first plan only.";
+  if (referrer === uid || code === rec.refCode) return "That's your own code. Share it with friends instead!";
   const theirEmail = await redis!.hget(key(referrer), "email");
-  if (email && theirEmail && String(theirEmail).toLowerCase() === email.toLowerCase()) return;
+  if (email && theirEmail && String(theirEmail).toLowerCase() === email.toLowerCase()) return "That's your own code. Share it with friends instead!";
   await save(uid, { referredBy: referrer });
   await redis!.hincrby(key(referrer), "refJoined", 1);
+  return null;
+}
+
+/** Older invite links (ammagpt.com/r/CODE) still work: the code is applied quietly on sign-in. */
+export async function applyReferral(uid: string, email: string | null | undefined, code: string) {
+  await redeemReferral(uid, email, code);
 }
 
 /** A referred friend paid: give the referrer free days (capped per year). */

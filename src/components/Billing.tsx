@@ -94,7 +94,10 @@ export function useBilling(initial: Access, user: SessionUser) {
     }
   };
 
-  return { access, busy, error, buy, cancel, plansOpen, openPlans: () => setPlansOpen(true), closePlans: () => setPlansOpen(false) };
+  /** Enter a friend's referral code; throws the server's friendly reason if it doesn't work. */
+  const redeem = async (code: string) => setAccess(await postJSON<Access>("/api/referral", { code }));
+
+  return { access, busy, error, buy, cancel, redeem, plansOpen, openPlans: () => setPlansOpen(true), closePlans: () => setPlansOpen(false) };
 }
 
 export type Billing = ReturnType<typeof useBilling>;
@@ -107,6 +110,54 @@ const left = (ms: number) => {
   return h > 0 ? `${h}h ${m}m` : `${m}m`;
 };
 const day = (t: number) => new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+
+/** "Have a friend's code?": a small box to enter a referral code before paying. */
+function CodeEntry({ billing }: { billing: Billing }) {
+  const [open, setOpen] = useState(false);
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  if (!open)
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="mt-3 text-sm font-semibold text-terracotta underline underline-offset-2">
+        🎁 Have a friend&apos;s referral code?
+      </button>
+    );
+  const apply = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setErr("");
+    try {
+      await billing.redeem(code);
+    } catch (x) {
+      setErr(x instanceof Error ? x.message : "That code didn't work.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <form onSubmit={apply} className="mt-3 space-y-1.5">
+      <label htmlFor="ref-code" className="block text-sm font-semibold">
+        Friend&apos;s referral code <span className="font-normal text-muted">(20% off your first plan)</span>
+      </label>
+      <div className="flex gap-2">
+        <input
+          id="ref-code"
+          value={code}
+          onChange={(e) => setCode(e.target.value.toUpperCase().slice(0, 8))}
+          placeholder="e.g. K7MPQ2"
+          autoComplete="off"
+          autoCapitalize="characters"
+          className="min-w-0 flex-1 rounded-xl border border-line bg-cream px-3 py-2 font-mono tracking-widest uppercase focus:border-saffron focus:outline-none"
+        />
+        <button type="submit" disabled={busy || code.trim().length < 6} className="rounded-xl bg-leaf px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+          {busy ? "Checking…" : "Apply"}
+        </button>
+      </div>
+      {err && <p className="text-sm text-terracotta">{err}</p>}
+    </form>
+  );
+}
 
 /** The three plans side by side; the learner picks one and pays. */
 export function PlanPicker({ billing }: { billing: Billing }) {
@@ -145,8 +196,9 @@ export function PlanPicker({ billing }: { billing: Billing }) {
         })}
       </div>
       {discount > 0 && !monthlyRunning && (
-        <p className="mt-3 rounded-xl bg-leaf/10 px-3 py-2 text-sm font-semibold text-leaf">🎁 Friend discount: {discount}% off your first plan</p>
+        <p className="mt-3 rounded-xl bg-leaf/10 px-3 py-2 text-sm font-semibold text-leaf">🎁 Friend&apos;s code applied: {discount}% off your first plan</p>
       )}
+      {a.enabled && a.canUseCode && !monthlyRunning && <CodeEntry billing={billing} />}
       {monthlyRunning ? (
         <p className="mt-3 text-sm text-muted">You have an older auto-renewing monthly plan. To buy a one-time plan, cancel the monthly plan below first.</p>
       ) : (

@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Terms of service · AmmaGPT" };
 
 export default function Terms() {
   return (
-    <LegalPage title="Terms of service" updated="11 December 2026">
+    <LegalPage title="Terms of service" updated="12 December 2026">
       <p>
         These terms are an agreement between you and {OPERATOR_NAME} (&ldquo;we&rdquo;), which runs AmmaGPT, an AI tutor. By signing in or
         using AmmaGPT you agree to them. If you don&apos;t agree, please don&apos;t use the service.
@@ -37,9 +37,9 @@ export default function Terms() {
 
       <h2>Invite friends (referrals)</h2>
       <ul>
-        <li>Each account has a personal invite link. A friend who creates a new AmmaGPT account through it gets 20% off their first plan, after their 10 free days.</li>
+        <li>Each account has a personal referral code. A friend who enters it before buying their first plan gets 20% off that plan. Each account can use one friend&apos;s code, once.</li>
         <li>When that friend buys their first plan, the person who invited them gets 1 month of free access, added on top of any time they already have. Up to 12 free months per account per year.</li>
-        <li>The discount is for new accounts only and can&apos;t be used on your own account. Free months have no cash value. We may withdraw rewards gained through fake or duplicate accounts, and may change or end the programme with notice; rewards already earned are kept.</li>
+        <li>The discount is for an account&apos;s first plan only and can&apos;t be used with your own code. Free months have no cash value. We may withdraw rewards gained through fake or duplicate accounts, and may change or end the programme with notice; rewards already earned are kept.</li>
       </ul>
 
       <h2>Using AmmaGPT well</h2>
