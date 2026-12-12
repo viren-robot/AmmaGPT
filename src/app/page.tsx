@@ -5,6 +5,7 @@ import { cache, Suspense } from "react";
 import { authEnabled } from "@/lib/auth-config";
 import { billingEnabled } from "@/lib/billing";
 import { SiteFooter } from "@/components/LegalPage";
+import Image from "next/image";
 import Logo from "@/components/Logo";
 
 // The page is prerendered; only the sign-in-aware buttons are rendered per request.
@@ -105,6 +106,18 @@ const FAQS = [
   { q: "Can it make mistakes?", a: "Like any AI, it occasionally can. Amma is told to say when she isn't sure, and we suggest checking important facts with your child's teacher or textbook." },
 ];
 
+/** Campaign cards shown in a sideways-scrolling strip under the hero. */
+const GALLERY = [
+  { src: "/ads/homework-battles.png", w: 1080, h: 1920, alt: "Tired of evening homework battles? Try AmmaGPT free for 10 days at ammagpt.com" },
+  { src: "/ads/evening-homework.png", w: 480, h: 600, alt: "Evening homework battle? Turn daily school stress into quiet confidence with a gentle home tutor" },
+  { src: "/ads/personalised-tutoring.png", w: 1080, h: 1920, alt: "Personalized AI tutoring for kids: follows CBSE, ICSE, State boards and IB" },
+  { src: "/ads/stories.png", w: 1080, h: 1350, alt: "Story-led mastery: hard topics explained with simple stories and examples" },
+  { src: "/ads/quizzes-progress.png", w: 1080, h: 1350, alt: "Quick quizzes and progress: weekly reports keep parents informed" },
+  { src: "/ads/calm-evenings.png", w: 1080, h: 1350, alt: "Calm, confident study evenings. Start your 10-day free trial" },
+  { src: "/ads/invite-friend.png", w: 1080, h: 1920, alt: "Invite a friend: they get 20% off their first plan, you get 1 month free" },
+  { src: "/ads/share-code.png", w: 1080, h: 1920, alt: "Share your referral code from Settings with fellow parents" },
+];
+
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
     <div className="min-h-dvh">
@@ -177,6 +190,23 @@ export default function Home({ searchParams }: PageProps<"/">) {
               <span className="rounded-full bg-saffron/15 px-2.5 py-1">Loves cricket</span>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* Campaign cards */}
+      <section aria-label="AmmaGPT at a glance" className="pb-16">
+        <div className="no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-2">
+          {GALLERY.map((g) => (
+            <Image
+              key={g.src}
+              src={g.src}
+              width={g.w}
+              height={g.h}
+              alt={g.alt}
+              sizes="260px"
+              className="h-[360px] w-auto shrink-0 snap-center rounded-3xl border border-line shadow-sm md:h-[420px]"
+            />
+          ))}
         </div>
       </section>
 
