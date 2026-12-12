@@ -80,7 +80,7 @@ async function Admin({ searchParams }: { searchParams: PageProps<"/admin">["sear
   const users = await listUsers();
   const count = (f: (x: AdminUser) => boolean) => users.filter(f).length;
   const stats = [
-    { label: "Accounts", value: users.length },
+    { label: "People", value: users.length },
     { label: "On free trial", value: count((x) => x.state === "trial") },
     { label: "Monthly", value: count((x) => x.state === "active" && x.plan === "monthly") },
     { label: "6-month passes", value: count((x) => x.state === "active" && x.plan === "half") },
@@ -131,7 +131,10 @@ async function Admin({ searchParams }: { searchParams: PageProps<"/admin">["sear
               <tr key={x.uid} className="border-b border-line last:border-0">
                 <td className="p-3">
                   <div className="font-semibold">{x.email ?? "(email not recorded yet)"}</div>
-                  <div className="text-xs text-muted">{x.uid.slice(0, 8)}…</div>
+                  <div className="text-xs text-muted">
+                    {x.uid.startsWith("g-") ? "Google account" : `${x.uid.slice(0, 8)}…`}
+                    {x.records > 1 && ` · ${x.records} old sign-ins combined`}
+                  </div>
                 </td>
                 <td className="p-3">
                   <span

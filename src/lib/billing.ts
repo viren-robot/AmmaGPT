@@ -259,9 +259,11 @@ export type AdminUser = {
   trialEndsAt: number;
   paidUntil: number | null;
   status: string | null;
+  /** How many separate sign-in records were combined into this row (from before accounts used Google ids). */
+  records: number;
 };
 
-/** Every account with a billing record, newest first (admin only). */
+/** Every person with a billing record, one row per email, newest first (admin only). */
 export async function listUsers(): Promise<AdminUser[]> {
   if (!billingEnabled) return [];
   const ids = await redis!.smembers(USERS);
@@ -281,10 +283,43 @@ export async function listUsers(): Promise<AdminUser[]> {
         trialEndsAt: a.trialEndsAt,
         paidUntil: a.paidUntil,
         status: a.status,
+        records: 1,
       } satisfies AdminUser;
     }),
   );
-  return rows.filter((r): r is AdminUser => r !== null).sort((x, y) => y.trialEndsAt - x.trialEndsAt);
+  return combineByEmail(rows.filter((r): r is AdminUser => r !== null)).sort((x, y) => y.trialEndsAt - x.trialEndsAt);
+}
+
+/**
+ * One row per person. Before accounts used Google's permanent id, each sign-in made a new record; until that
+ * person signs in again (which merges them for good), their records are combined here by email:
+ * earliest free-trial end, most paid time, and actions go to the Google-id record when there is one.
+ */
+function combineByEmail(rows: AdminUser[]): AdminUser[] {
+  const groups = new Map<string, AdminUser[]>();
+  for (const r of rows) {
+    const k = r.email ? r.email.toLowerCase() : `uid:${r.uid}`;
+    groups.set(k, [...(groups.get(k) ?? []), r]);
+  }
+  const now = Date.now();
+  return [...groups.values()].map((g) => {
+    if (g.length === 1) return g[0];
+    const paidMost = g.reduce((a, b) => ((b.state === "active" ? (b.paidUntil ?? 0) : 0) > (a.state === "active" ? (a.paidUntil ?? 0) : 0) ? b : a));
+    const main = g.find((r) => r.uid.startsWith("g-")) ?? (paidMost.state === "active" ? paidMost : g[0]);
+    const trialEndsAt = Math.min(...g.map((r) => r.trialEndsAt));
+    const active = paidMost.state === "active";
+    return {
+      ...main,
+      state: active ? "active" : now < trialEndsAt ? "trial" : "expired",
+      plan: active ? paidMost.plan : null,
+      paidUntil: active ? paidMost.paidUntil : main.paidUntil,
+      status: active ? paidMost.status : main.status,
+      // Give/remove free access on the record that holds the paid time, so it is never split.
+      uid: active ? paidMost.uid : main.uid,
+      trialEndsAt,
+      records: g.length,
+    };
+  });
 }
 
 /** Give an account free access for some days, on top of any time it already has (admin only). */
