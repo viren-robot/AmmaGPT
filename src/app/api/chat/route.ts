@@ -7,6 +7,17 @@ import { buildInstructions, emptyProgress, friendlyError, notesSchema, profileSc
 
 export const maxDuration = 60;
 
+/**
+ * Drops the model's earlier hidden reasoning before sending the chat back. Anthropic binds each reasoning block
+ * to the exact system prompt it was made with, and Amma's prompt changes between turns (new topics, quiz scores,
+ * notes), so re-sending old reasoning makes the API reject the request. The visible conversation is all Amma needs.
+ */
+function withoutReasoning(messages: UIMessage[]): UIMessage[] {
+  return messages
+    .map((m) => ({ ...m, parts: m.parts.filter((p) => !p.type.startsWith("reasoning")) }))
+    .filter((m) => m.parts.length > 0);
+}
+
 const bodySchema = z.object({
   messages: z.array(z.any()).max(100),
   profile: profileSchema,
@@ -32,7 +43,7 @@ export async function POST(req: Request) {
       notes,
       "Format with Markdown. Keep answers focused; offer to go deeper rather than writing walls of text.",
     ),
-    messages: await convertToModelMessages(messages as UIMessage[]),
+    messages: await convertToModelMessages(withoutReasoning(messages as UIMessage[])),
   });
 
   return createUIMessageStreamResponse({ stream: toUIMessageStream({ stream: result.stream, onError: friendlyError }) });
