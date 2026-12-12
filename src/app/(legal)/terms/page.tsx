@@ -35,6 +35,13 @@ export default function Terms() {
         <li>We may change the price with at least 30 days&apos; notice. A new price applies only to plans bought after the notice period.</li>
       </ul>
 
+      <h2>Invite friends (referrals)</h2>
+      <ul>
+        <li>Each account has a personal invite link. A friend who creates a new AmmaGPT account through it gets 20% off their first plan, after their 10 free days.</li>
+        <li>When that friend buys their first plan, the person who invited them gets 1 month of free access, added on top of any time they already have. Up to 12 free months per account per year.</li>
+        <li>The discount is for new accounts only and can&apos;t be used on your own account. Free months have no cash value. We may withdraw rewards gained through fake or duplicate accounts, and may change or end the programme with notice; rewards already earned are kept.</li>
+      </ul>
+
       <h2>Using AmmaGPT well</h2>
       <ul>
         <li>AmmaGPT is a study aid. It can make mistakes: check important facts with a teacher, textbook or other reliable source.</li>

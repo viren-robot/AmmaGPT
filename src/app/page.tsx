@@ -42,7 +42,13 @@ async function PrimaryButton({ className }: { className: string }) {
 }
 
 async function SetupBanner({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
-  const { setup } = await searchParams;
+  const { setup, invited } = await searchParams;
+  if (invited && billingEnabled)
+    return (
+      <div className="bg-leaf/15 px-4 py-2 text-center text-sm">
+        🎁 A friend invited you! Sign up to get <b>10 days free</b>, then <b>20% off your first plan</b>.
+      </div>
+    );
   if (!setup || authEnabled) return null;
   return (
     <div className="bg-saffron/15 px-4 py-2 text-center text-sm">Sign-in is being set up. AmmaGPT will open for learners very soon. 🪔</div>

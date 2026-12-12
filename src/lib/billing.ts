@@ -37,6 +37,12 @@ type BillingRecord = {
   orderPlan?: PrepaidPlan;
   /** Sign-in email, so an admin can recognise the account. */
   email?: string;
+  /** Referrals: this account's own code, who referred it, and whether its friend discount has been used. */
+  refCode?: string;
+  referredBy?: string;
+  refUsed?: boolean;
+  /** The order waiting for payment was given the friend discount. */
+  orderDiscount?: boolean;
 };
 
 export type Access =
@@ -54,6 +60,8 @@ export type Access =
       plan: PlanId | null;
       /** An older auto-renewing monthly subscription is running (so one-time passes aren't offered until it's cancelled). */
       monthlyActive: boolean;
+      /** Percent off this learner's next purchase (friend referral), or 0. */
+      discount: number;
     };
 
 const key = (uid: string) => `billing:${uid}`;
@@ -76,11 +84,19 @@ async function load(uid: string): Promise<BillingRecord> {
     orderId: rec.orderId ? String(rec.orderId) : undefined,
     orderPlan: rec.orderPlan && String(rec.orderPlan) in PLANS ? (String(rec.orderPlan) as PlanId) : undefined,
     email: rec.email ? String(rec.email) : undefined,
+    refCode: rec.refCode ? String(rec.refCode) : undefined,
+    referredBy: rec.referredBy ? String(rec.referredBy) : undefined,
+    refUsed: rec.refUsed === "1" || rec.refUsed === 1 || rec.refUsed === true,
+    orderDiscount: rec.orderDiscount === "1" || rec.orderDiscount === 1 || rec.orderDiscount === true,
   };
 }
 
 async function save(uid: string, patch: Partial<BillingRecord>) {
-  const clean = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined).map(([k, v]) => [k, String(v)]));
+  const clean = Object.fromEntries(
+    Object.entries(patch)
+      .filter(([, v]) => v !== undefined)
+      .map(([k, v]) => [k, typeof v === "boolean" ? (v ? "1" : "") : String(v)]),
+  );
   if (Object.keys(clean).length) await redis!.hset(key(uid), clean);
 }
 
@@ -132,6 +148,7 @@ function toAccess(rec: BillingRecord): Access {
     cancelling,
     plan: paid && !granted ? (rec.plan ?? null) : null,
     monthlyActive: paid && !granted && rec.plan === "monthly" && rec.status !== "prepaid" && !cancelling,
+    discount: rec.referredBy && !rec.refUsed ? REF_PERCENT : 0,
   };
 }
 
@@ -218,12 +235,13 @@ export async function createOrder(uid: string, plan: PrepaidPlan) {
   const a = toAccess(rec);
   if (a.enabled && a.monthlyActive)
     throw new PlanConflict("You have an auto-renewing monthly plan. Cancel it in Settings first, then buy a one-time plan.");
-  const p = PLANS[plan];
+  const discounted = a.enabled && a.discount > 0;
+  const amount = discounted ? discountedAmount(PLANS[plan].amount, a.discount) : PLANS[plan].amount;
   const order = await razorpay<{ id: string; amount: number; currency: string }>("/orders", {
     method: "POST",
-    body: { amount: p.amount, currency: "INR", receipt: `amma_${plan}_${Date.now()}`, notes: { userId: uid, plan } },
+    body: { amount, currency: "INR", receipt: `amma_${plan}_${Date.now()}`, notes: { userId: uid, plan, ...(discounted ? { referral: "friend-20" } : {}) } },
   });
-  await save(uid, { orderId: order.id, orderPlan: plan });
+  await save(uid, { orderId: order.id, orderPlan: plan, orderDiscount: discounted });
   return { orderId: order.id, amount: order.amount, currency: order.currency, keyId: KEY_ID!, plan };
 }
 
@@ -245,7 +263,12 @@ export async function verifyOrder(
   const paidUntil = addMonths(from, PLANS[rec.orderPlan].months);
   const plan = rec.orderPlan;
   await save(uid, { paidUntil, plan, status: "prepaid" });
-  await redis!.hdel(key(uid), ["orderId", "orderPlan"]);
+  await redis!.hdel(key(uid), ["orderId", "orderPlan", "orderDiscount"]);
+  if (rec.orderDiscount) {
+    await save(uid, { refUsed: true });
+    rec.refUsed = true;
+    if (rec.referredBy) await rewardReferrer(rec.referredBy).catch((e) => console.error("referral: reward failed", e));
+  }
   return toAccess({ ...rec, paidUntil, plan, status: "prepaid", orderId: undefined, orderPlan: undefined });
 }
 
@@ -349,4 +372,55 @@ export async function emailsOf(uids: string[]): Promise<Record<string, string | 
     }),
   );
   return out;
+}
+
+// ---- Referrals ----
+
+/** Percent off a referred friend's first plan, and free days for the person who referred them. */
+export const REF_PERCENT = 20;
+export const REF_REWARD_DAYS = 30;
+const REF_MAX_PER_YEAR = 12;
+const REF_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // no 0/O or 1/I/L
+
+/** ₹ amount in paise after the discount, rounded to whole rupees. */
+export const discountedAmount = (paise: number, percent: number) => Math.round((paise / 100) * (1 - percent / 100)) * 100;
+
+/** This account's referral code (created the first time) and how many friends joined and paid. */
+export async function getReferral(uid: string) {
+  const rec = await load(uid);
+  let code = rec.refCode;
+  if (!code) {
+    for (let i = 0; i < 10 && !code; i++) {
+      const c = Array.from({ length: 6 }, () => REF_ALPHABET[Math.floor(Math.random() * REF_ALPHABET.length)]).join("");
+      if (!(await redis!.get(`ref:${c}`))) code = c;
+    }
+    if (!code) throw new Error("Couldn't make a referral code");
+    await redis!.set(`ref:${code}`, uid);
+    await save(uid, { refCode: code });
+  }
+  const raw = (await redis!.hgetall(key(uid))) ?? {};
+  return { code, joined: Number(raw.refJoined ?? 0), paid: Number(raw.refPaid ?? 0), percent: REF_PERCENT, rewardDays: REF_REWARD_DAYS };
+}
+
+/** Links a brand-new account to the friend whose code it signed up with. Ignored for older accounts or self-referral. */
+export async function applyReferral(uid: string, email: string | null | undefined, code: string) {
+  if (!billingEnabled || !/^[A-Z0-9]{6}$/.test(code)) return;
+  const rec = await load(uid);
+  if (rec.referredBy || Date.now() - rec.trialStart > 60 * 60 * 1000) return; // only within the first hour of a new account
+  const referrer = await redis!.get(`ref:${code}`);
+  if (!referrer || referrer === uid) return;
+  const theirEmail = await redis!.hget(key(referrer), "email");
+  if (email && theirEmail && String(theirEmail).toLowerCase() === email.toLowerCase()) return;
+  await save(uid, { referredBy: referrer });
+  await redis!.hincrby(key(referrer), "refJoined", 1);
+}
+
+/** A referred friend paid: give the referrer free days (capped per year). */
+async function rewardReferrer(referrer: string) {
+  const year = new Date().getFullYear();
+  const raw = (await redis!.hgetall(key(referrer))) ?? {};
+  await redis!.hincrby(key(referrer), "refPaid", 1);
+  if (Number(raw[`refRewards${year}`] ?? 0) >= REF_MAX_PER_YEAR) return;
+  await redis!.hincrby(key(referrer), `refRewards${year}`, 1);
+  await grantDays(referrer, REF_REWARD_DAYS);
 }

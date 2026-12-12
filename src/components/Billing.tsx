@@ -114,6 +114,9 @@ export function PlanPicker({ billing }: { billing: Billing }) {
   const monthlyRunning = a.enabled && a.monthlyActive;
   const [pick, setPick] = useState<PlanId>(monthlyRunning ? "monthly" : "year");
   const p = PLANS[pick];
+  const discount = a.enabled ? a.discount : 0;
+  /** Price after any friend discount, as "₹79". */
+  const priceOf = (id: PlanId) => (discount ? `₹${Math.round((PLANS[id].amount / 100) * (1 - discount / 100))}` : PLANS[id].price);
   return (
     <div>
       <div className="grid gap-3 sm:grid-cols-3">
@@ -132,7 +135,8 @@ export function PlanPicker({ billing }: { billing: Billing }) {
               {id === "year" && <span className="absolute -top-2.5 right-3 rounded-full bg-leaf px-2 py-0.5 text-[11px] font-bold text-white">Best value</span>}
               <span className="block text-sm font-semibold text-muted">{plan.label}</span>
               <span className="mt-1 block font-serif text-2xl font-semibold">
-                {plan.price}
+                {priceOf(id)}
+                {discount > 0 && <span className="ml-1.5 text-sm font-normal text-muted line-through">{plan.price}</span>}
                 <span className="text-sm font-normal text-muted">{plan.per}</span>
               </span>
               <span className="mt-1 block text-xs text-muted">{plan.note}</span>
@@ -140,6 +144,9 @@ export function PlanPicker({ billing }: { billing: Billing }) {
           );
         })}
       </div>
+      {discount > 0 && !monthlyRunning && (
+        <p className="mt-3 rounded-xl bg-leaf/10 px-3 py-2 text-sm font-semibold text-leaf">🎁 Friend discount: {discount}% off your first plan</p>
+      )}
       {monthlyRunning ? (
         <p className="mt-3 text-sm text-muted">You have an older auto-renewing monthly plan. To buy a one-time plan, cancel the monthly plan below first.</p>
       ) : (
@@ -148,7 +155,7 @@ export function PlanPicker({ billing }: { billing: Billing }) {
           disabled={billing.busy}
           className="mt-4 w-full rounded-xl bg-terracotta py-3 font-semibold text-white transition hover:brightness-110 disabled:opacity-60"
         >
-          {billing.busy ? "Opening payment…" : `Pay ${p.price}${p.per} · ${p.label}`}
+          {billing.busy ? "Opening payment…" : `Pay ${priceOf(pick)}${p.per} · ${p.label}`}
         </button>
       )}
       <p className="mt-2 text-center text-xs text-muted">

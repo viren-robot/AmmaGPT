@@ -2,6 +2,7 @@
 import { signOutAction } from "@/app/actions";
 import type { Note, Profile, Progress } from "@/lib/profile";
 import { type Billing, SubscriptionCard } from "./Billing";
+import Referral from "./Referral";
 import type { SessionUser } from "./LearnApp";
 import ProfileForm from "./Onboarding";
 
@@ -49,6 +50,7 @@ export default function Settings({ user, billing, profile, progress, notes, onSa
       </section>
 
       <SubscriptionCard billing={billing} />
+      {billing.access.enabled && <Referral />}
 
       <p className="text-sm text-muted">Amma uses everything below to tailor lessons, quizzes and flashcards to you.</p>
       <ProfileForm initial={profile} mode="settings" onDone={onSave} />
