@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { postJSON } from "@/lib/api";
 import type { Access } from "@/lib/billing";
-import { PLAN_ORDER, PLANS, type PlanId } from "@/lib/plans";
+import { PLAN_ORDER, PLANS, REMIND_DAYS, type PlanId } from "@/lib/plans";
 import type { SessionUser } from "./LearnApp";
 import Logo from "@/components/Logo";
 
@@ -228,10 +228,15 @@ export function TrialBanner({ billing }: { billing: Billing }) {
     return () => clearInterval(id);
   }, []);
   if (!a.enabled || a.state !== "trial") return null;
+  const ending = a.trialEndsAt - now <= REMIND_DAYS * 24 * 60 * 60 * 1000;
   return (
     <>
-      <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-saffron/15 px-4 py-1.5 text-center text-sm">
-        <span>🎁 Your free trial: <b>{left(a.trialEndsAt - now)}</b> left</span>
+      <div
+        className={`flex flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 py-1.5 text-center text-sm ${
+          ending ? "bg-terracotta/15" : "bg-saffron/15"
+        }`}
+      >
+        <span>{ending ? "⏳ Free trial ending:" : "🎁 Your free trial:"} <b>{left(a.trialEndsAt - now)}</b> left</span>
         <button onClick={billing.openPlans} className="font-semibold text-terracotta underline-offset-2 hover:underline">
           See plans (from ₹99)
         </button>

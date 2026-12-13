@@ -8,3 +8,8 @@ export type PlanId = keyof typeof PLANS;
 /** Every plan is now a one-time payment (no AutoPay mandate). */
 export type PrepaidPlan = PlanId;
 export const PLAN_ORDER: PlanId[] = ["monthly", "half", "year"];
+
+/** Free trial length in days: from an account's first sign-in, once per account. */
+export const TRIAL_DAYS = 10;
+/** The end-of-trial reminder appears when this many days (or fewer) are left. */
+export const REMIND_DAYS = 3;

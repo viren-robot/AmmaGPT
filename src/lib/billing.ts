@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { PLANS, type PlanId, type PrepaidPlan } from "./plans";
+import { TRIAL_DAYS, PLANS, type PlanId, type PrepaidPlan } from "./plans";
 import { redisEnabled, store } from "./redis";
 
 export { PLANS, type PlanId, type PrepaidPlan };
@@ -18,7 +18,7 @@ const PLAN_ID = process.env.RAZORPAY_PLAN_ID;
 
 export const billingEnabled = Boolean(redisEnabled && KEY_ID && KEY_SECRET && PLAN_ID);
 /** Free trial length: 10 days from an account's first sign-in, once per account. */
-export const TRIAL_MS = 10 * 24 * 60 * 60 * 1000;
+export const TRIAL_MS = TRIAL_DAYS * 24 * 60 * 60 * 1000;
 const GRACE_MS = 24 * 60 * 60 * 1000; // a renewal charge can land a little after the period ends
 const RECHECK_MS = 5 * 60 * 1000;
 

@@ -12,6 +12,7 @@ import Notes from "@/components/Notes";
 import ProfileForm from "@/components/Onboarding";
 import Quiz from "@/components/Quiz";
 import Settings from "@/components/Settings";
+import TrialReminder from "@/components/TrialReminder";
 import type { Seed } from "@/lib/api";
 import { getSaved, newSavedId } from "@/lib/saved-client";
 import type { UIMessage } from "ai";
@@ -107,6 +108,7 @@ export default function LearnApp({ user, access }: { user: SessionUser; access: 
         </div>
       </header>
       <TrialBanner billing={billing} />
+      <TrialReminder uid={user.id} name={profile.name} billing={billing} progress={progress} notesCount={notes.length} />
 
       <main className="min-h-0 flex-1 overflow-y-auto">
         {/* Chat stays mounted so the conversation survives tab switches. */}
