@@ -7,6 +7,9 @@ import { billingEnabled } from "@/lib/billing";
 import { SiteFooter } from "@/components/LegalPage";
 import Image from "next/image";
 import Logo from "@/components/Logo";
+import HeroDemo from "@/components/home/HeroDemo";
+import LearnerSwitch from "@/components/home/LearnerSwitch";
+import StickyCta from "@/components/home/StickyCta";
 
 // The page is prerendered; only the sign-in-aware buttons are rendered per request.
 const isSignedIn = cache(async () => {
@@ -42,6 +45,17 @@ async function PrimaryButton({ className }: { className: string }) {
   );
 }
 
+/** Phone-only "Try free" bar; links to the app when already signed in. */
+async function MobileCta() {
+  if (!authEnabled) return null;
+  const signedIn = await isSignedIn();
+  return signedIn ? (
+    <StickyCta href={CONTINUE.href} label="Open AmmaGPT" />
+  ) : (
+    <StickyCta href={START.href} label="Try 10 days free" note={billingEnabled ? "Then from ₹99. No AutoPay." : undefined} />
+  );
+}
+
 async function SetupBanner({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
   const { setup, invited } = await searchParams;
   if (invited && billingEnabled)
@@ -56,7 +70,7 @@ async function SetupBanner({ searchParams }: { searchParams: PageProps<"/">["sea
   );
 }
 
-const HERO_BTN = "rounded-xl bg-terracotta px-6 py-3.5 font-semibold text-white transition hover:brightness-110";
+const HERO_BTN = "w-full rounded-xl bg-terracotta px-6 py-3.5 text-center font-semibold active:scale-[0.98] sm:w-auto text-white transition hover:brightness-110";
 const CLOSE_BTN = "mt-8 inline-block rounded-xl bg-terracotta px-8 py-4 font-semibold text-white transition hover:brightness-110";
 
 const BENEFITS = [
@@ -77,11 +91,13 @@ const EVENING = [
 
 const LEARNERS = [
   {
+    name: "Arjun, Class 6",
     who: "Arjun, Class 6 · loves cricket · learns best with stories",
     reply:
       "Imagine Virat Kohli scores 40 runs, and half of them come from boundaries. That \"half\" is a fraction: ½ of 40 = 20 runs. The bottom number says how many equal parts the innings is split into; the top says how many parts we are talking about. 🏏 Quick check: what is ¼ of 40 runs?",
   },
   {
+    name: "Meera, Class 10",
     who: "Meera, Class 10 · loves cooking · likes it short and to the point",
     reply:
       "A fraction = part ÷ whole. ¾ cup of flour means the cup is split into 4 equal parts and you use 3. To compare ⅔ and ¾, use a common denominator: 8/12 vs 9/12, so ¾ is bigger. Try: which is more, ⅗ or ⅔?",
@@ -147,7 +163,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
       <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-20 pt-10 md:grid-cols-[1.1fr_1fr] md:pt-16">
         <div>
           <p className="mb-4 inline-block rounded-full bg-saffron/15 px-3 py-1 text-sm font-semibold text-terracotta">For parents who want their child to do better at school</p>
-          <h1 className="font-serif text-5xl font-semibold leading-[1.05] md:text-6xl">
+          <h1 className="font-serif text-4xl font-semibold leading-[1.08] sm:text-5xl md:text-6xl">
             A home tutor for your child, <span className="text-terracotta">every evening.</span>
           </h1>
           <p className="mt-5 max-w-xl text-lg text-muted">
@@ -159,7 +175,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
             <Suspense fallback={<Link href={START.href} className={HERO_BTN}>{START.label}</Link>}>
               <PrimaryButton className={HERO_BTN} />
             </Suspense>
-            <a href="#see" className="rounded-xl border border-line bg-paper px-6 py-3.5 font-semibold transition hover:border-saffron">
+            <a href="#see" className="w-full rounded-xl border border-line bg-paper px-6 py-3.5 text-center font-semibold transition hover:border-saffron active:scale-[0.98] sm:w-auto">
               See how it teaches
             </a>
           </div>
@@ -168,25 +184,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
           </p>
         </div>
 
-        <div className="relative">
-          <div className="absolute -inset-4 -z-10 rounded-[2.5rem] bg-saffron/10" />
-          <div className="space-y-3 rounded-3xl border border-line bg-paper p-5 shadow-sm">
-            <div className="ml-auto max-w-[80%] rounded-2xl bg-terracotta px-4 py-2.5 text-white">I didn&apos;t understand why the moon changes shape 😕</div>
-            <div className="flex gap-2">
-              <Logo size={32} className="mt-1" />
-              <div className="rounded-2xl border border-line px-4 py-2.5 text-[15px] leading-relaxed">
-                No problem, Priya, let&apos;s figure it out together! 🌙 Think of a cricket ball under a single floodlight. The ball is always
-                half-lit, but as you walk around it you see more or less of the bright half. The Moon works the same way as it circles Earth.
-                <span className="mt-2 block font-semibold">Can you guess which phase we see when the Moon is between us and the Sun?</span>
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-2 pl-10 text-xs">
-              <span className="rounded-full bg-saffron/15 px-2.5 py-1">Class 6 · CBSE Science</span>
-              <span className="rounded-full bg-saffron/15 px-2.5 py-1">Learns with stories</span>
-              <span className="rounded-full bg-saffron/15 px-2.5 py-1">Loves cricket</span>
-            </div>
-          </div>
-        </div>
+        <HeroDemo />
       </section>
 
       {/* Campaign cards */}
@@ -248,16 +246,9 @@ export default function Home({ searchParams }: PageProps<"/">) {
         <div className="mx-auto max-w-6xl px-5">
           <h2 className="text-center font-serif text-4xl font-semibold">Same question. Explained the way each child learns.</h2>
           <p className="mx-auto mt-3 max-w-2xl text-center text-muted">
-            Both children asked <b className="text-ink">&ldquo;What is a fraction?&rdquo;</b> Here&apos;s how Amma answered each of them.
+            Both children asked <b className="text-ink">&ldquo;What is a fraction?&rdquo;</b> Tap each child to see how Amma answered them.
           </p>
-          <div className="mt-10 grid gap-5 md:grid-cols-2">
-            {LEARNERS.map((l) => (
-              <div key={l.who} className="rounded-3xl border border-line bg-cream p-6">
-                <p className="text-sm font-semibold text-terracotta">{l.who}</p>
-                <p className="mt-3 leading-relaxed">{l.reply}</p>
-              </div>
-            ))}
-          </div>
+          <LearnerSwitch learners={LEARNERS} />
         </div>
       </section>
 
@@ -332,6 +323,9 @@ export default function Home({ searchParams }: PageProps<"/">) {
       </section>
 
       <SiteFooter />
+      <Suspense>
+        <MobileCta />
+      </Suspense>
     </div>
   );
 }

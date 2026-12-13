@@ -35,6 +35,16 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 
+/** Phones: the four most-used screens sit in the bottom bar; the rest open from "More". */
+const BOTTOM: Tab[] = ["learn", "practice", "notes", "me"];
+const MORE: { id: Tab; hint: string }[] = [
+  { id: "quiz", hint: "5 quick questions on any topic" },
+  { id: "cards", hint: "Revise with flip cards" },
+  { id: "mun", hint: "Speech and resolution from a guide" },
+  { id: "settings", hint: "Profile, plan and invite friends" },
+];
+const tabInfo = (id: Tab) => TABS.find((t) => t.id === id)!;
+
 export default function LearnApp({ user, access }: { user: SessionUser; access: Access }) {
   const learner = useLearner(user.id);
   const billing = useBilling(access, user);
@@ -44,6 +54,7 @@ export default function LearnApp({ user, access }: { user: SessionUser; access: 
   // Re-keying the chat starts a fresh conversation, optionally with a prompt (e.g. about a note).
   const [chat, setChat] = useState<{ key: number; id: string; prompt?: string; initial?: UIMessage[] }>(() => ({ key: 0, id: newSavedId() }));
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [historyVersion, setHistoryVersion] = useState(0);
   const [historyErr, setHistoryErr] = useState("");
   const bumpHistory = useCallback(() => setHistoryVersion((v) => v + 1), []);
@@ -65,8 +76,9 @@ export default function LearnApp({ user, access }: { user: SessionUser; access: 
             <Logo size={34} />
             <span className="hidden font-serif text-xl font-semibold md:inline">AmmaGPT</span>
           </Link>
+          <h1 className="min-w-0 truncate font-serif text-lg font-semibold sm:hidden">{tabInfo(tab).label}</h1>
           {/* On small phones the tabs scroll sideways so New, History and the profile menu always fit. */}
-          <nav className="no-scrollbar ml-auto flex min-w-0 gap-0.5 overflow-x-auto sm:gap-1">
+          <nav className="no-scrollbar ml-auto hidden min-w-0 gap-1 overflow-x-auto sm:flex">
             {TABS.map((t) => (
               <button
                 key={t.id}
@@ -81,15 +93,17 @@ export default function LearnApp({ user, access }: { user: SessionUser; access: 
           </nav>
           {tab === "learn" && !locked && (
             <>
-              <button onClick={() => setHistoryOpen(true)} className="shrink-0 rounded-full border border-line px-2.5 py-1.5 text-sm sm:px-3" title="Past chats">
+              <button onClick={() => setHistoryOpen(true)} className="ml-auto shrink-0 rounded-full border border-line px-3 py-2 text-sm sm:ml-0" title="Past chats" aria-label="Past chats">
                 🕘<span className="hidden sm:inline"> History</span>
               </button>
-              <button onClick={() => newChat()} className="shrink-0 rounded-full border border-line px-2.5 py-1.5 text-sm sm:px-3" title="New conversation">
+              <button onClick={() => newChat()} className="shrink-0 rounded-full border border-line px-3 py-2 text-sm" title="New conversation" aria-label="New conversation">
                 ＋<span className="hidden sm:inline"> New</span>
               </button>
             </>
           )}
-          <UserMenu user={user} />
+          <div className={tab === "learn" && !locked ? "" : "ml-auto sm:ml-0"}>
+            <UserMenu user={user} />
+          </div>
         </div>
       </header>
       <TrialBanner billing={billing} />
@@ -245,6 +259,61 @@ export default function LearnApp({ user, access }: { user: SessionUser; access: 
           </div>
         )}
       </main>
+
+      {/* Phone bottom bar: big, labelled buttons within thumb reach. */}
+      <nav className="border-t border-line bg-paper pb-safe sm:hidden" aria-label="Sections">
+        <div className="grid grid-cols-5">
+          {BOTTOM.map((id) => {
+            const t = tabInfo(id);
+            const on = tab === id && !moreOpen;
+            return (
+              <button
+                key={id}
+                onClick={() => (setTab(id), setMoreOpen(false))}
+                aria-current={on ? "page" : undefined}
+                className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition active:scale-95 ${on ? "text-terracotta" : "text-muted"}`}
+              >
+                <span className={`rounded-full px-3 py-0.5 text-xl leading-7 ${on ? "bg-terracotta/10" : ""}`}>{t.icon}</span>
+                {t.label}
+              </button>
+            );
+          })}
+          <button
+            onClick={() => setMoreOpen((o) => !o)}
+            aria-expanded={moreOpen}
+            className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition active:scale-95 ${
+              moreOpen || MORE.some((m) => m.id === tab) ? "text-terracotta" : "text-muted"
+            }`}
+          >
+            <span className={`rounded-full px-3 py-0.5 text-xl leading-7 ${moreOpen || MORE.some((m) => m.id === tab) ? "bg-terracotta/10" : ""}`}>☰</span>
+            More
+          </button>
+        </div>
+      </nav>
+
+      {moreOpen && (
+        <div className="fixed inset-0 z-40 flex items-end bg-ink/30 sm:hidden" onClick={() => setMoreOpen(false)}>
+          <div className="w-full animate-[fadeUp_.2s_ease-out] rounded-t-3xl bg-paper p-4 pb-safe-3 shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-line" />
+            <div className="grid grid-cols-2 gap-3">
+              {MORE.map((m) => {
+                const t = tabInfo(m.id);
+                return (
+                  <button
+                    key={m.id}
+                    onClick={() => (setTab(m.id), setMoreOpen(false))}
+                    className={`rounded-2xl border p-4 text-left transition active:scale-[0.98] ${tab === m.id ? "border-terracotta bg-terracotta/5" : "border-line bg-cream"}`}
+                  >
+                    <span className="text-2xl">{t.icon}</span>
+                    <span className="mt-1 block font-semibold">{t.label}</span>
+                    <span className="block text-xs text-muted">{m.hint}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
 
       {historyOpen && (
         <div className="fixed inset-0 z-40 flex justify-end bg-ink/30" onClick={() => setHistoryOpen(false)}>

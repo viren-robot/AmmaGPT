@@ -76,7 +76,17 @@ export default function Chat({
       .catch((e: Error) => setSaveError(e.message));
   }, [status, messages, chatId, onSaved]);
   const [input, setInput] = useState("");
+  const [copied, setCopied] = useState<string | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
+
+  // The text box grows with what's typed, up to about five lines.
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 140)}px`;
+  }, [input]);
   const busy = status === "submitted" || status === "streaming";
 
   useEffect(() => {
@@ -105,6 +115,20 @@ export default function Chat({
     setInput("");
   };
 
+  /** One-tap replies shown under Amma's latest answer. */
+  const followUps = [
+    { label: "🙂 Simpler, please", text: "Can you explain that more simply?" },
+    { label: "🌟 Give an example", text: "Can you give me another example?" },
+    { label: "📝 Quiz me", text: "Ask me 3 quick questions on this, one at a time." },
+    { label: "✅ Got it, what next?", text: "I understood. What should I learn next on this topic?" },
+  ];
+  const lastId = messages.at(-1)?.role === "assistant" ? messages.at(-1)!.id : null;
+  const copy = (id: string, text: string) =>
+    navigator.clipboard.writeText(text).then(() => {
+      setCopied(id);
+      setTimeout(() => setCopied(null), 1500);
+    });
+
   const fav = profile.interests[0];
   const latest = [...notes].sort((a, b) => b.updatedAt - a.updatedAt).find((n) => n.body.trim());
   const starters = [
@@ -116,19 +140,19 @@ export default function Chat({
 
   return (
     <div className="flex h-full flex-col">
-      <div ref={scroller} className="flex-1 overflow-y-auto px-4 py-6">
+      <div ref={scroller} className="flex-1 overflow-y-auto px-3 py-5 sm:px-4 sm:py-6">
         <div className="mx-auto max-w-3xl space-y-5">
           {messages.length === 0 && (
             <div className="py-8 text-center">
               <Logo size={80} className="mx-auto" />
-              <h2 className="mt-3 font-serif text-3xl font-semibold">What shall we learn today, {profile.name}?</h2>
+              <h2 className="mt-3 font-serif text-2xl font-semibold sm:text-3xl">What shall we learn today, {profile.name}?</h2>
               <p className="mt-2 text-muted">
                 I&apos;ll explain things the {profile.style.toLowerCase()} way, at a {profile.pace.toLowerCase()} pace.
                 {notes.length > 0 && ` I can also see your ${notes.length} note${notes.length === 1 ? "" : "s"}.`}
               </p>
               <div className="mt-6 grid gap-2 sm:grid-cols-2">
                 {starters.map((s) => (
-                  <button key={s} onClick={() => send(s)} className="rounded-2xl border border-line bg-paper p-3 text-left text-sm transition hover:border-saffron">
+                  <button key={s} onClick={() => send(s)} className="rounded-2xl border border-line bg-paper p-3.5 text-left text-sm transition hover:border-saffron active:scale-[0.98]">
                     {s}
                   </button>
                 ))}
@@ -136,26 +160,47 @@ export default function Chat({
             </div>
           )}
 
-          {messages.map((m) => (
-            <div key={m.id} className={`flex gap-3 ${m.role === "user" ? "justify-end" : ""}`}>
-              {m.role !== "user" && <Logo size={32} className="mt-1" />}
-              <div
-                className={`max-w-[85%] rounded-2xl px-4 py-2.5 ${
-                  m.role === "user" ? "bg-terracotta text-white" : "prose-amma border border-line bg-paper"
-                }`}
-              >
-                {m.parts.map((part, i) =>
-                  part.type === "text" ? (
-                    m.role === "user" ? (
-                      <p key={i} className="whitespace-pre-wrap">{part.text}</p>
-                    ) : (
-                      <ReactMarkdown key={i} remarkPlugins={[remarkGfm]}>{part.text}</ReactMarkdown>
-                    )
-                  ) : null,
-                )}
+          {messages.map((m) => {
+            const text = m.parts.map((p) => (p.type === "text" ? p.text : "")).join("");
+            return (
+              <div key={m.id} className={`flex gap-2 sm:gap-3 ${m.role === "user" ? "justify-end" : ""}`}>
+                {m.role !== "user" && <Logo size={32} className="mt-1 shrink-0" />}
+                <div className={`min-w-0 max-w-[88%] sm:max-w-[85%] ${m.role === "user" ? "" : "flex-1"}`}>
+                  <div
+                    className={`rounded-2xl px-4 py-2.5 ${m.role === "user" ? "bg-terracotta text-white" : "prose-amma border border-line bg-paper"}`}
+                  >
+                    {m.parts.map((part, i) =>
+                      part.type === "text" ? (
+                        m.role === "user" ? (
+                          <p key={i} className="whitespace-pre-wrap">{part.text}</p>
+                        ) : (
+                          <ReactMarkdown key={i} remarkPlugins={[remarkGfm]}>{part.text}</ReactMarkdown>
+                        )
+                      ) : null,
+                    )}
+                  </div>
+                  {m.role === "assistant" && text && !(busy && m.id === lastId) && (
+                    <button onClick={() => copy(m.id, text)} className="mt-1 px-1 text-xs font-semibold text-muted hover:text-ink">
+                      {copied === m.id ? "Copied ✓" : "Copy"}
+                    </button>
+                  )}
+                  {m.id === lastId && !busy && (
+                    <div className="no-scrollbar -mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap">
+                      {followUps.map((f) => (
+                        <button
+                          key={f.label}
+                          onClick={() => send(f.text)}
+                          className="shrink-0 rounded-full border border-line bg-cream px-3 py-2 text-sm font-semibold transition hover:border-saffron active:scale-95"
+                        >
+                          {f.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
           {status === "submitted" && <div className="pl-11 text-sm text-muted">Amma is thinking…</div>}
           {error && <div className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{readableError(error.message)}</div>}
           {saveError && <div className="text-center text-xs text-terracotta">This chat couldn&apos;t be saved to your account: {saveError}</div>}
@@ -163,30 +208,33 @@ export default function Chat({
       </div>
 
       <form
-        className="border-t border-line bg-cream/80 px-4 py-3 backdrop-blur"
+        className="border-t border-line bg-cream/80 px-3 py-2.5 backdrop-blur sm:px-4 sm:py-3"
         onSubmit={(e) => {
           e.preventDefault();
           send(input);
         }}
       >
-        <div className="mx-auto flex max-w-3xl gap-2">
+        <div className="mx-auto flex max-w-3xl items-end gap-2">
           <textarea
+            ref={box}
             rows={1}
+            enterKeyHint="send"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
+              // On phones Enter makes a new line (the Send button sends); on computers Enter sends.
+              if (e.key === "Enter" && !e.shiftKey && !window.matchMedia("(pointer: coarse)").matches) {
                 e.preventDefault();
                 send(input);
               }
             }}
             placeholder="Ask Amma anything…"
-            className="flex-1 resize-none rounded-2xl border border-line bg-paper px-4 py-3 outline-none focus:border-saffron"
+            className="min-w-0 flex-1 resize-none rounded-2xl border border-line bg-paper px-4 py-3 text-base outline-none focus:border-saffron"
           />
           {busy ? (
-            <button type="button" onClick={stop} className="rounded-2xl border border-line px-5 font-semibold">Stop</button>
+            <button type="button" onClick={stop} className="h-12 rounded-2xl border border-line px-5 font-semibold">Stop</button>
           ) : (
-            <button disabled={!input.trim()} className="rounded-2xl bg-terracotta px-5 font-semibold text-white disabled:opacity-40">Send</button>
+            <button disabled={!input.trim()} aria-label="Send" className="h-12 rounded-2xl bg-terracotta px-5 font-semibold text-white transition active:scale-95 disabled:opacity-40">Send</button>
           )}
         </div>
       </form>

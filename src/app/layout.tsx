@@ -6,7 +6,7 @@ import { SITE_URL } from "@/lib/site";
 const sans = Nunito_Sans({ variable: "--font-sans", subsets: ["latin"] });
 const serif = Fraunces({ variable: "--font-serif", subsets: ["latin"] });
 
-export const viewport: Viewport = { themeColor: "#fbf6ee" };
+export const viewport: Viewport = { themeColor: "#fbf6ee", viewportFit: "cover" };
 
 export const metadata: Metadata = {
   appleWebApp: { title: "AmmaGPT", capable: true, statusBarStyle: "default" },
