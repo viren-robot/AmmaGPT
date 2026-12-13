@@ -1,3 +1,4 @@
+import { maskPhone, phoneConfigured } from "./phone";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { TRIAL_DAYS, PLANS, type PlanId, type PrepaidPlan } from "./plans";
 import { redisEnabled, store } from "./redis";
@@ -43,6 +44,8 @@ type BillingRecord = {
   refUsed?: boolean;
   /** The order waiting for payment was given the friend discount. */
   orderDiscount?: boolean;
+  /** Verified mobile number (E.164). One free trial per number. */
+  phone?: string;
 };
 
 export type Access =
@@ -64,6 +67,10 @@ export type Access =
       discount: number;
       /** Can still enter a friend's referral code (never bought a plan, no code yet). */
       canUseCode: boolean;
+      /** Must verify a phone number by SMS before using Amma (not needed while a paid plan is active). */
+      phoneNeeded: boolean;
+      /** The verified number, masked (e.g. "+91 98•••••210"), or null. */
+      phone: string | null;
     };
 
 const key = (uid: string) => `billing:${uid}`;
@@ -90,6 +97,7 @@ async function load(uid: string): Promise<BillingRecord> {
     referredBy: rec.referredBy ? String(rec.referredBy) : undefined,
     refUsed: rec.refUsed === "1" || rec.refUsed === 1 || rec.refUsed === true,
     orderDiscount: rec.orderDiscount === "1" || rec.orderDiscount === 1 || rec.orderDiscount === true,
+    phone: rec.phone ? String(rec.phone) : undefined,
   };
 }
 
@@ -152,6 +160,8 @@ function toAccess(rec: BillingRecord): Access {
     monthlyActive: paid && !granted && rec.plan === "monthly" && rec.status !== "prepaid" && !cancelling,
     discount: rec.referredBy && !rec.refUsed ? REF_PERCENT : 0,
     canUseCode: !rec.referredBy && !hasBought(rec),
+    phoneNeeded: phoneConfigured && !rec.phone && !paid,
+    phone: rec.phone ? maskPhone(rec.phone) : null,
   };
 }
 
@@ -177,6 +187,8 @@ export async function getAccess(uid: string, email?: string | null): Promise<Acc
 /** For the AI routes: a 402 response when the free trial is over and there's no subscription. */
 export async function paywall(uid: string): Promise<Response | null> {
   const a = await getAccess(uid);
+  if (a.enabled && a.phoneNeeded)
+    return Response.json({ error: "Please verify your mobile number to start learning with Amma.", code: "phone_required" }, { status: 403 });
   if (a.enabled && a.state === "expired")
     return Response.json(
       { error: "Your 10 free days are over. Choose a plan (from ₹99) to keep learning with Amma.", code: "payment_required" },
@@ -447,4 +459,27 @@ async function rewardReferrer(referrer: string) {
   if (Number(raw[`refRewards${year}`] ?? 0) >= REF_MAX_PER_YEAR) return;
   await redis!.hincrby(key(referrer), `refRewards${year}`, 1);
   await grantDays(referrer, REF_REWARD_DAYS);
+}
+
+// ---- Phone verification ----
+
+/**
+ * Links a verified mobile number to this account. Each number can belong to one account only,
+ * so a family can't restart the free trial with a new Gmail address.
+ * Returns null on success, or a friendly reason.
+ */
+export async function linkPhone(uid: string, email: string | null | undefined, phone: string): Promise<string | null> {
+  if (!billingEnabled) return "Phone verification isn't available right now.";
+  const rec = await load(uid);
+  if (rec.phone === phone) return null;
+  const owner = await redis!.get(`phone:${phone}`);
+  if (owner && owner !== uid) {
+    const ownerEmail = await redis!.hget(key(owner), "email");
+    const same = email && ownerEmail && String(ownerEmail).toLowerCase() === email.toLowerCase();
+    if (!same) return "This number is already linked to another AmmaGPT account. Sign in with that Google account, or use a different number.";
+  }
+  if (rec.phone && rec.phone !== phone) await redis!.del(`phone:${rec.phone}`);
+  await redis!.set(`phone:${phone}`, uid);
+  await save(uid, { phone });
+  return null;
 }

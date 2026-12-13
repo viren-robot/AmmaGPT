@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Terms of service · AmmaGPT" };
 
 export default function Terms() {
   return (
-    <LegalPage title="Terms of service" updated="12 December 2026">
+    <LegalPage title="Terms of service" updated="13 December 2026">
       <p>
         These terms are an agreement between you and {OPERATOR_NAME} (&ldquo;we&rdquo;), which runs AmmaGPT, an AI tutor. By signing in or
         using AmmaGPT you agree to them. If you don&apos;t agree, please don&apos;t use the service.
@@ -21,7 +21,7 @@ export default function Terms() {
 
       <h2>Free trial and plans</h2>
       <ul>
-        <li>Each account gets 10 days of free access, starting from its first sign-in. The free trial is given once per account and is not reset by signing out or changing device.</li>
+        <li>Each account gets 10 days of free access, starting from its first sign-in. The free trial is given once per account and once per mobile number, and is not reset by signing out or changing device. Each account must verify a mobile number by SMS before using AmmaGPT.</li>
         <li>After that, continued access to Learn, Quiz, Flashcards and MUN mode (Amma Plus) needs one of these plans:
           <ul>
             <li><b>1 month:</b> ₹99, paid once. Gives 1 month of access. Does not renew automatically.</li>

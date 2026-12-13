@@ -96,8 +96,10 @@ export function useBilling(initial: Access, user: SessionUser) {
 
   /** Enter a friend's referral code; throws the server's friendly reason if it doesn't work. */
   const redeem = async (code: string) => setAccess(await postJSON<Access>("/api/referral", { code }));
+  /** Link a phone number verified with Firebase (its ID token) to this account. */
+  const verifyPhone = async (idToken: string) => setAccess(await postJSON<Access>("/api/phone", { idToken }));
 
-  return { access, busy, error, buy, cancel, redeem, plansOpen, openPlans: () => setPlansOpen(true), closePlans: () => setPlansOpen(false) };
+  return { access, busy, error, buy, cancel, redeem, verifyPhone, plansOpen, openPlans: () => setPlansOpen(true), closePlans: () => setPlansOpen(false) };
 }
 
 export type Billing = ReturnType<typeof useBilling>;
@@ -291,6 +293,7 @@ export function SubscriptionCard({ billing }: { billing: Billing }) {
   return (
     <section className="space-y-4 rounded-3xl border border-line bg-paper p-6">
       <h2 className="font-serif text-xl font-semibold">Your plan</h2>
+      {a.phone && <p className="text-sm text-muted">📱 Verified mobile: <span className="font-semibold text-ink">{a.phone}</span></p>}
       {a.state === "active" && a.monthlyActive || (a.state === "active" && a.plan === "monthly" && a.cancelling) ? (
         <>
           <p className="text-sm">

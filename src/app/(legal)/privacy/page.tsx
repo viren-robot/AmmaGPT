@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Privacy policy · AmmaGPT" };
 
 export default function Privacy() {
   return (
-    <LegalPage title="Privacy policy" updated="11 December 2026">
+    <LegalPage title="Privacy policy" updated="13 December 2026">
       <p>
         {OPERATOR_NAME} runs AmmaGPT. We collect as little as we can, and we never sell your data or use it for advertising. This page explains
         exactly what happens to your information.
@@ -20,6 +20,7 @@ export default function Privacy() {
         <li><b>Your notes:</b> notes you write are saved to your account in our database, so you can open them on any device you sign in on. A copy is also kept in your browser so they work offline. Only you can see them. Deleting a note, or erasing everything in Settings, deletes it from our database too.</li>
         <li><b>Questions you ask:</b> when you chat, make a quiz or flashcards, or use MUN mode, your question is sent to our server together with your profile, notes and progress (and any research guide you upload), so the AI can tailor the answer. We pass it to the AI provider to write the answer. The conversation itself is saved to your account as described above; we don&apos;t use it for anything else.</li>
         <li><b>Subscription records:</b> to run the free trial and subscription, we store your account ID, your sign-in email (so we can help you with payments), when your free trial started, and your Razorpay subscription ID and status. Nothing from your profile or notes is stored there.</li>
+        <li><b>Your mobile number:</b> after you sign in, we ask you to verify a mobile number with a one-time SMS code. Google Firebase sends the code. We store the verified number with your account only to give one free trial per number and to keep accounts secure. We never show it to anyone, never sell it, and never send marketing messages.</li>
         <li><b>Usage counts:</b> how many AI requests your account makes each day and their estimated cost, kept for 40 days, so we can apply fair-use daily limits and keep AmmaGPT affordable.</li>
         <li><b>Technical logs:</b> our hosting provider keeps short-lived server logs (for example, which pages were requested and errors) to keep the service working and secure.</li>
       </ul>
@@ -27,7 +28,7 @@ export default function Privacy() {
       <h2>Who we share it with</h2>
       <p>Only the services needed to run AmmaGPT, each for one purpose:</p>
       <ul>
-        <li><b>Google</b>: sign-in.</li>
+        <li><b>Google</b>: sign-in, and Google Firebase for sending the SMS code that verifies your mobile number.</li>
         <li><b>Anthropic</b>: the AI that writes Amma&apos;s answers. It receives your question with your profile and notes to tailor the answer. Under Anthropic&apos;s commercial terms, this data is not used to train its models.</li>
         <li><b>Razorpay</b>: payments. Razorpay collects your payment details directly; we never see your card, UPI or bank details.</li>
         <li><b>Vercel</b>: hosting, and our Redis database (for your account data and subscription records), provided through Vercel&apos;s marketplace.</li>
