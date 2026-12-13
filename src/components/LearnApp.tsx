@@ -65,7 +65,16 @@ export default function LearnApp({ user, access }: { user: SessionUser; access: 
   const [practiceSeed, setPracticeSeed] = useState<{ key: number; topic: string } | null>(null);
 
   if (!ready) return null;
-  if (!profile) return <ProfileForm suggestedName={user.name.split(" ")[0] ?? ""} onDone={setProfile} />;
+  if (!profile) {
+    const acc = billing.access;
+    return (
+      <ProfileForm
+        suggestedName={user.name.split(" ")[0] ?? ""}
+        onDone={setProfile}
+        referral={acc.enabled ? { canUse: acc.canUseCode, applied: acc.discount > 0, percent: 20, redeem: billing.redeem } : undefined}
+      />
+    );
+  }
 
   const seedFrom = (n: Note): Seed => ({ key: Date.now(), topic: n.title || n.subject || "My note", source: n.body });
 

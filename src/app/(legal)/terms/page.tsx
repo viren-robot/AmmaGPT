@@ -37,7 +37,7 @@ export default function Terms() {
 
       <h2>Invite friends (referrals)</h2>
       <ul>
-        <li>Each account has a personal referral code. A friend who enters it before buying their first plan gets 20% off that plan. Each account can use one friend&apos;s code, once.</li>
+        <li>Each account has a personal referral code. A friend who enters it when signing up (or any time before buying their first plan) gets 20% off that plan. Each account can use one friend&apos;s code, once.</li>
         <li>When that friend buys their first plan, the person who invited them gets 1 month of free access, added on top of any time they already have. Up to 12 free months per account per year.</li>
         <li>The discount is for an account&apos;s first plan only and can&apos;t be used with your own code. Free months have no cash value. We may withdraw rewards gained through fake or duplicate accounts, and may change or end the programme with notice; rewards already earned are kept.</li>
       </ul>

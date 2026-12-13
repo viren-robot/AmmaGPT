@@ -16,14 +16,20 @@ export default function ProfileForm({
   suggestedName = "",
   mode = "onboarding",
   onDone,
+  referral,
 }: {
   initial?: Profile | null;
   suggestedName?: string;
   mode?: "onboarding" | "settings";
   onDone: (p: Profile) => void;
+  /** First-time setup only: lets a new learner enter a friend's referral code straight after signing in. */
+  referral?: { canUse: boolean; applied: boolean; percent: number; redeem: (code: string) => Promise<void> };
 }) {
   const [p, setP] = useState<Profile>(initial ?? { ...DEFAULT_PROFILE, name: suggestedName });
   const [saved, setSaved] = useState(false);
+  const [code, setCode] = useState("");
+  const [codeErr, setCodeErr] = useState("");
+  const [busy, setBusy] = useState(false);
   const set = <K extends keyof Profile>(k: K, v: Profile[K]) => {
     setSaved(false);
     setP((x) => ({ ...x, [k]: v }));
@@ -36,13 +42,47 @@ export default function ProfileForm({
   const form = (
     <form
       className={settings ? "space-y-6" : "space-y-6 rounded-3xl border border-line bg-paper p-6 shadow-sm"}
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault();
         if (!p.name.trim()) return;
+        if (referral?.canUse && code.trim()) {
+          setBusy(true);
+          setCodeErr("");
+          try {
+            await referral.redeem(code.trim());
+          } catch (x) {
+            setCodeErr(x instanceof Error ? x.message : "That code didn't work.");
+            setBusy(false);
+            document.getElementById("ref-code-start")?.focus();
+            return;
+          }
+          setBusy(false);
+        }
         onDone({ ...p, name: p.name.trim() });
         setSaved(true);
       }}
     >
+      {referral?.applied && (
+        <p className="rounded-2xl bg-leaf/10 px-4 py-3 text-sm font-semibold text-leaf">🎁 Friend&apos;s code applied: {referral.percent}% off your first plan</p>
+      )}
+      {referral?.canUse && (
+        <div className="rounded-2xl border-2 border-dashed border-leaf/40 bg-leaf/5 p-4">
+          <label htmlFor="ref-code-start" className="block font-semibold">
+            🎁 Got a referral code from a friend? <span className="font-normal text-muted">(optional)</span>
+          </label>
+          <p className="text-sm text-muted">Enter it now for {referral.percent}% off your first plan. You can skip this.</p>
+          <input
+            id="ref-code-start"
+            value={code}
+            onChange={(e) => (setCode(e.target.value.toUpperCase().slice(0, 8)), setCodeErr(""))}
+            placeholder="e.g. K7MPQ2"
+            autoComplete="off"
+            autoCapitalize="characters"
+            className={`${input} mt-2 font-mono tracking-widest uppercase`}
+          />
+          {codeErr && <p className="mt-1.5 text-sm text-terracotta">{codeErr} Fix it or clear the box to continue.</p>}
+        </div>
+      )}
       <Section title="About you" settings={settings}>
         <PrivacyNote />
         <div className="grid gap-4 sm:grid-cols-2">
@@ -122,8 +162,8 @@ export default function ProfileForm({
       </Section>
 
       <div className={settings ? "sticky bottom-0 -mx-1 flex items-center gap-3 bg-cream/90 px-1 py-3 backdrop-blur" : ""}>
-        <button className={`rounded-xl bg-terracotta px-6 py-3 font-semibold text-white transition hover:brightness-110 ${settings ? "" : "w-full"}`}>
-          {settings ? "Save changes" : "Start learning →"}
+        <button disabled={busy} className={`rounded-xl bg-terracotta px-6 py-3 font-semibold text-white transition hover:brightness-110 disabled:opacity-60 ${settings ? "" : "w-full"}`}>
+          {settings ? "Save changes" : busy ? "Checking code…" : "Start learning →"}
         </button>
         {settings && saved && <span className="text-sm font-semibold text-leaf">Saved ✓</span>}
       </div>

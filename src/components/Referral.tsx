@@ -18,14 +18,14 @@ export default function Referral() {
 
   if (err) return null;
   if (!r || !r.enabled) return null;
-  const message = `I use AmmaGPT for studying: an AI home tutor that follows the school syllabus (CBSE, ICSE, State boards). Try it free for 10 days at ammagpt.com, and when you choose a plan, enter my referral code *${r.code}* to get ${r.percent}% off.`;
+  const message = `I use AmmaGPT for studying: an AI home tutor that follows the school syllabus (CBSE, ICSE, State boards). Try it free for 10 days at ammagpt.com, and enter my referral code *${r.code}* when you sign up to get ${r.percent}% off.`;
 
   return (
     <section className="space-y-4 rounded-3xl border-2 border-leaf/30 bg-paper p-6">
       <div>
         <h2 className="font-serif text-xl font-semibold">🎁 Invite friends, get free months</h2>
         <p className="mt-1 text-sm text-muted">
-          Give friends your code. They enter it when choosing a plan and get <b>{r.percent}% off</b> their first plan. You get <b>1 month free</b> for every friend who buys a plan.
+          Give friends your code. They type it in right after signing up and get <b>{r.percent}% off</b> their first plan. You get <b>1 month free</b> for every friend who buys a plan.
         </p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -55,7 +55,7 @@ export default function Referral() {
         <Stat n={r.paid} label="friends subscribed" />
         <Stat n={r.paid} label="free months earned" />
       </div>
-      <p className="text-xs text-muted">Up to 12 free months a year. Friends enter the code under &ldquo;Have a friend&apos;s referral code?&rdquo; when they choose a plan.</p>
+      <p className="text-xs text-muted">Up to 12 free months a year. Friends enter the code on the welcome screen after signing in with Google.</p>
     </section>
   );
 }
