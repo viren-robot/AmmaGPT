@@ -21,7 +21,7 @@ export default function Terms() {
 
       <h2>Free trial and plans</h2>
       <ul>
-        <li>Each account gets 10 days of free access, starting from its first sign-in. The free trial is given once per account and once per mobile number, and is not reset by signing out or changing device. Each account must verify a mobile number by SMS before using AmmaGPT.</li>
+        <li>Each account gets 10 days of free access, starting from its first sign-in. The free trial is given once per account and is not reset by signing out or changing device. You can sign in with Google or with a mobile number; each Google account and each mobile number is a separate account.</li>
         <li>After that, continued access to Learn, Quiz, Flashcards and MUN mode (Amma Plus) needs one of these plans:
           <ul>
             <li><b>1 month:</b> ₹99, paid once. Gives 1 month of access. Does not renew automatically.</li>

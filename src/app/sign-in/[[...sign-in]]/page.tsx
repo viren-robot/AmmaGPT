@@ -4,7 +4,8 @@ import { Suspense } from "react";
 import { signInWithGoogle } from "@/app/actions";
 import { auth } from "@/auth";
 import AuthShell from "@/components/AuthShell";
-import { authEnabled } from "@/lib/auth-config";
+import { authEnabled, phoneSignInEnabled } from "@/lib/auth-config";
+import PhoneSignIn from "@/components/PhoneSignIn";
 import Link from "next/link";
 
 const ERRORS: Record<string, string> = {
@@ -31,7 +32,17 @@ async function SignInCard({ searchParams }: { searchParams: PageProps<"/sign-in/
           Continue with Google
         </button>
       </form>
-      <p className="mt-6 text-xs text-muted">New here? Signing in with Google creates your free account. We only use your name, email and photo. By continuing you agree to our{" "}
+      {phoneSignInEnabled && (
+        <>
+          <div className="my-4 flex items-center gap-3 text-xs text-muted">
+            <span className="h-px flex-1 bg-line" />
+            or
+            <span className="h-px flex-1 bg-line" />
+          </div>
+          <PhoneSignIn callbackUrl={typeof callbackUrl === "string" && callbackUrl.startsWith("/") ? callbackUrl : "/learn"} />
+        </>
+      )}
+      <p className="mt-6 text-xs text-muted">New here? Signing in creates your free account. With Google we use only your name, email and photo; with a mobile number, only the number. By continuing you agree to our{" "}
         <Link href="/terms" className="underline">Terms</Link> and <Link href="/privacy" className="underline">Privacy policy</Link>.
       </p>
     </div>

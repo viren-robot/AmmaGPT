@@ -1,4 +1,4 @@
-import { maskPhone, phoneConfigured } from "./phone";
+import { maskPhone } from "./phone";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { TRIAL_DAYS, PLANS, type PlanId, type PrepaidPlan } from "./plans";
 import { redisEnabled, store } from "./redis";
@@ -67,9 +67,7 @@ export type Access =
       discount: number;
       /** Can still enter a friend's referral code (never bought a plan, no code yet). */
       canUseCode: boolean;
-      /** Must verify a phone number by SMS before using Amma (not needed while a paid plan is active). */
-      phoneNeeded: boolean;
-      /** The verified number, masked (e.g. "+91 98•••••210"), or null. */
+      /** The number this account signed in with, masked (e.g. "+91 98•••••210"), or null for Google accounts. */
       phone: string | null;
     };
 
@@ -160,7 +158,6 @@ function toAccess(rec: BillingRecord): Access {
     monthlyActive: paid && !granted && rec.plan === "monthly" && rec.status !== "prepaid" && !cancelling,
     discount: rec.referredBy && !rec.refUsed ? REF_PERCENT : 0,
     canUseCode: !rec.referredBy && !hasBought(rec),
-    phoneNeeded: phoneConfigured && !rec.phone && !paid,
     phone: rec.phone ? maskPhone(rec.phone) : null,
   };
 }
@@ -187,8 +184,6 @@ export async function getAccess(uid: string, email?: string | null): Promise<Acc
 /** For the AI routes: a 402 response when the free trial is over and there's no subscription. */
 export async function paywall(uid: string): Promise<Response | null> {
   const a = await getAccess(uid);
-  if (a.enabled && a.phoneNeeded)
-    return Response.json({ error: "Please verify your mobile number to start learning with Amma.", code: "phone_required" }, { status: 403 });
   if (a.enabled && a.state === "expired")
     return Response.json(
       { error: "Your 10 free days are over. Choose a plan (from ₹99) to keep learning with Amma.", code: "payment_required" },
@@ -315,7 +310,7 @@ export async function listUsers(): Promise<AdminUser[]> {
       const granted = a.state === "active" && rec.status === "granted";
       return {
         uid,
-        email: rec.email ?? null,
+        email: rec.email ?? (rec.phone ? `📱 ${rec.phone}` : null),
         state: a.state,
         plan: granted ? "granted" : a.plan,
         trialEndsAt: a.trialEndsAt,
@@ -464,9 +459,8 @@ async function rewardReferrer(referrer: string) {
 // ---- Phone verification ----
 
 /**
- * Links a verified mobile number to this account. Each number can belong to one account only,
- * so a family can't restart the free trial with a new Gmail address.
- * Returns null on success, or a friendly reason.
+ * Records the mobile number of an account that signs in with its phone (so admins can recognise it).
+ * Each number belongs to one account. Returns null on success, or a friendly reason.
  */
 export async function linkPhone(uid: string, email: string | null | undefined, phone: string): Promise<string | null> {
   if (!billingEnabled) return "Phone verification isn't available right now.";

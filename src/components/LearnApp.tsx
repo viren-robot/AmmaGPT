@@ -10,7 +10,6 @@ import Practice from "@/components/Practice";
 import WeeklyReport from "@/components/WeeklyReport";
 import Notes from "@/components/Notes";
 import ProfileForm from "@/components/Onboarding";
-import PhoneGate from "@/components/PhoneGate";
 import Quiz from "@/components/Quiz";
 import Settings from "@/components/Settings";
 import TrialReminder from "@/components/TrialReminder";
@@ -70,13 +69,12 @@ export default function LearnApp({ user, access }: { user: SessionUser; access: 
   const [practiceSeed, setPracticeSeed] = useState<{ key: number; topic: string } | null>(null);
 
   if (!ready) return null;
-  // Right after Google sign-in: verify a mobile number by SMS (once per account, not needed while a paid plan is active).
-  if (billing.access.enabled && billing.access.phoneNeeded) return <PhoneGate onVerified={billing.verifyPhone} />;
+
   if (!profile) {
     const acc = billing.access;
     return (
       <ProfileForm
-        suggestedName={user.name.split(" ")[0] ?? ""}
+        suggestedName={user.id.startsWith("p-") ? "" : (user.name.split(" ")[0] ?? "")}
         onDone={setProfile}
         referral={acc.enabled ? { canUse: acc.canUseCode, applied: acc.discount > 0, percent: 20, redeem: billing.redeem } : undefined}
       />

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import type { ConfirmationResult } from "firebase/auth";
-import Logo from "@/components/Logo";
+import { signInWithPhone } from "@/app/actions";
 
 const CONFIG = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -29,8 +29,9 @@ function explain(e: unknown) {
   return e instanceof Error && !code ? e.message : "Something went wrong sending the code. Please try again.";
 }
 
-/** Required once per account: verify a mobile number by SMS code before using Amma. */
-export default function PhoneGate({ onVerified }: { onVerified: (idToken: string) => Promise<void> }) {
+/** Sign in with a mobile number: Firebase sends a 6-digit SMS code; the number becomes the AmmaGPT account. */
+export default function PhoneSignIn({ callbackUrl }: { callbackUrl: string }) {
+  const [open, setOpen] = useState(false);
   const [digits, setDigits] = useState("");
   const [code, setCode] = useState("");
   const [step, setStep] = useState<"number" | "code">("number");
@@ -79,9 +80,10 @@ export default function PhoneGate({ onVerified }: { onVerified: (idToken: string
     try {
       const cred = await confirmation.current.confirm(value);
       const token = await cred.user.getIdToken();
-      await onVerified(token);
       const { auth } = await firebaseAuth();
-      await auth.signOut(); // AmmaGPT keeps its own Google sign-in; the Firebase session isn't needed.
+      await auth.signOut(); // AmmaGPT keeps its own session; the Firebase one isn't needed.
+      const res = await signInWithPhone(token, callbackUrl); // redirects into the app on success
+      if (res?.error) throw new Error(res.error);
     } catch (e) {
       console.error(e);
       setErr(explain(e));
@@ -89,15 +91,21 @@ export default function PhoneGate({ onVerified }: { onVerified: (idToken: string
     }
   };
 
-  return (
-    <div className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-5 py-10">
-      <Logo size={64} className="mx-auto" />
-      <h1 className="mt-3 text-center font-serif text-3xl font-semibold">Verify your mobile number</h1>
-      <p className="mt-2 text-center text-muted">
-        We&apos;ll send a 6-digit code by SMS. One free trial per number. We never share your number or send marketing messages.
-      </p>
+  if (!open)
+    return (
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="flex w-full items-center justify-center gap-3 rounded-xl border border-line bg-white px-4 py-3 font-semibold transition hover:border-saffron hover:shadow-sm active:scale-[0.98]"
+      >
+        <span aria-hidden className="text-lg">📱</span>
+        Continue with mobile number
+      </button>
+    );
 
-      <div className="mt-8 rounded-3xl border border-line bg-paper p-5 shadow-sm">
+  return (
+    <div className="text-left">
+      <div>
         {step === "number" ? (
           <form
             onSubmit={(e) => {
@@ -174,9 +182,10 @@ export default function PhoneGate({ onVerified }: { onVerified: (idToken: string
         {err && <p className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-700" role="alert">{err}</p>}
       </div>
       <div id="phone-recaptcha" />
-      <p className="mt-6 text-center text-xs text-muted">
-        Codes are sent by Google Firebase. Standard SMS rates may apply. See our <a href="/privacy" className="underline">Privacy policy</a>.
-      </p>
+      <p className="mt-3 text-xs text-muted">We&apos;ll send a 6-digit code by SMS (sent by Google Firebase). Your number is your account: we never share it or send marketing messages.</p>
+      <button type="button" onClick={() => (setOpen(false), setStep("number"), setErr(""))} className="mt-2 text-sm font-semibold text-muted hover:text-ink">
+        ← Other ways to sign in
+      </button>
     </div>
   );
 }
