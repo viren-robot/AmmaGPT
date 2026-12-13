@@ -8,6 +8,8 @@ export default function Referral() {
   const [r, setR] = useState<Ref | null>(null);
   const [err, setErr] = useState("");
   const [copied, setCopied] = useState(false);
+  // Phones offer a share sheet (WhatsApp, SMS, Telegram…); checked once, in the browser.
+  const [canShare] = useState(() => typeof navigator !== "undefined" && typeof navigator.share === "function");
 
   useEffect(() => {
     fetch("/api/referral", { cache: "no-store" })
@@ -40,6 +42,14 @@ export default function Referral() {
           >
             {copied ? "Copied ✓" : "Copy code"}
           </button>
+          {canShare && (
+            <button
+              onClick={() => navigator.share({ title: "AmmaGPT", text: message }).catch(() => {})}
+              className="rounded-xl bg-terracotta px-4 py-2 text-sm font-semibold text-white hover:brightness-105 active:scale-95"
+            >
+              Share…
+            </button>
+          )}
           <a
             href={`https://wa.me/?text=${encodeURIComponent(message)}`}
             target="_blank"

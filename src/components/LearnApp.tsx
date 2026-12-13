@@ -52,7 +52,11 @@ export default function LearnApp({ user, access }: { user: SessionUser; access: 
   const billing = useBilling(access, user);
   const locked = billing.access.enabled && billing.access.state === "expired";
   const { ready, profile, progress, notes, setProfile, addTopic, addQuiz } = learner;
-  const [tab, setTab] = useState<Tab>("learn");
+  // A link like /learn?tab=settings opens that screen first.
+  const [tab, setTab] = useState<Tab>(() => {
+    const want = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("tab");
+    return TABS.some((t) => t.id === want) ? (want as Tab) : "learn";
+  });
   // Re-keying the chat starts a fresh conversation, optionally with a prompt (e.g. about a note).
   const [chat, setChat] = useState<{ key: number; id: string; prompt?: string; initial?: UIMessage[] }>(() => ({ key: 0, id: newSavedId() }));
   const [historyOpen, setHistoryOpen] = useState(false);

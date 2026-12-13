@@ -10,6 +10,8 @@ import Logo from "@/components/Logo";
 import HeroDemo from "@/components/home/HeroDemo";
 import LearnerSwitch from "@/components/home/LearnerSwitch";
 import StickyCta from "@/components/home/StickyCta";
+import PlanChooser from "@/components/home/PlanChooser";
+import ReferralSection from "@/components/home/ReferralSection";
 
 // The page is prerendered; only the sign-in-aware buttons are rendered per request.
 const isSignedIn = cache(async () => {
@@ -105,10 +107,20 @@ const LEARNERS = [
 ];
 
 const PLAN_CARDS = [
-  { label: "1 month", price: "₹99", note: "Try a month. Pay once.", best: false },
-  { label: "6 months", price: "₹499", note: "About ₹83 a month. Save ₹95.", best: false },
-  { label: "1 year", price: "₹899", note: "About ₹75 a month. Save ₹289.", best: true },
+  { id: "monthly", label: "1 month", price: "₹99", note: "Try a month. Pay once.", perDay: "₹3.3 a day" },
+  { id: "half", label: "6 months", price: "₹499", note: "About ₹83 a month. Save ₹95.", perDay: "₹2.7 a day" },
+  { id: "year", label: "1 year", price: "₹899", note: "About ₹75 a month. Save ₹289.", perDay: "₹2.5 a day", best: true },
 ];
+
+/** Pricing and referral sections: their buttons go to the app when signed in, to sign-up otherwise. */
+async function Pricing() {
+  const signedIn = await isSignedIn();
+  return <PlanChooser plans={PLAN_CARDS} href={signedIn ? CONTINUE.href : START.href} signedIn={signedIn} />;
+}
+async function Invite() {
+  const signedIn = await isSignedIn();
+  return <ReferralSection href={signedIn ? "/learn?tab=settings" : START.href} signedIn={signedIn} />;
+}
 
 const FAQS = [
   {
@@ -254,33 +266,27 @@ export default function Home({ searchParams }: PageProps<"/">) {
 
       {/* Pricing */}
       <section id="pricing" className="mx-auto max-w-5xl px-5 py-20 text-center">
-        <h2 className="font-serif text-4xl font-semibold">Every subject. Every evening. About ₹3 a day.</h2>
+        <h2 className="font-serif text-3xl font-semibold sm:text-4xl">Every subject. Every evening. About ₹3 a day.</h2>
         <p className="mx-auto mt-3 max-w-2xl text-muted">
           Start with <b className="text-ink">10 days free</b>. Then pick a plan. Each one covers every subject, with unlimited questions, quizzes,
           chapter practice and weekly reports. You pay once: no AutoPay, no auto-renewal.
         </p>
-        <div className="mt-10 grid gap-4 text-left sm:grid-cols-3">
-          {PLAN_CARDS.map((c) => (
-            <div key={c.label} className={`relative rounded-3xl border-2 bg-paper p-6 ${c.best ? "border-terracotta shadow-md" : "border-line"}`}>
-              {c.best && <span className="absolute -top-3 right-5 rounded-full bg-leaf px-3 py-1 text-xs font-bold text-white">Best value</span>}
-              <p className="text-sm font-semibold text-muted">{c.label}</p>
-              <p className="mt-1 font-serif text-4xl font-semibold">{c.price}</p>
-              <p className="mt-1 text-sm text-muted">{c.note}</p>
-            </div>
-          ))}
-        </div>
-        <div className="mt-8">
-          <Suspense fallback={<Link href={START.href} className={HERO_BTN}>Try it free for 10 days</Link>}>
-            <PrimaryButton className={HERO_BTN} />
-          </Suspense>
-        </div>
-        <p className="mt-4 text-sm text-muted">🎁 Got a referral code from a friend? Enter it when you sign up for 20% off.</p>
+        <Suspense fallback={<PlanChooser plans={PLAN_CARDS} href={START.href} signedIn={false} />}>
+          <Pricing />
+        </Suspense>
+        <p className="mt-4 text-sm text-muted">
+          🎁 Got a referral code from a friend? Enter it when you sign up for 20% off. <a href="#invite" className="font-semibold text-terracotta underline-offset-2 hover:underline">How referrals work</a>
+        </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2 text-sm">
           {["🔒 Private, never sold", "🚫 No ads", "💳 No AutoPay, no surprise charges", "🗣️ Many Indian languages"].map((t) => (
             <span key={t} className="rounded-full border border-line bg-paper px-3 py-1.5">{t}</span>
           ))}
         </div>
       </section>
+
+      <Suspense fallback={<ReferralSection href={START.href} signedIn={false} />}>
+        <Invite />
+      </Suspense>
 
       {/* FAQ */}
       <section id="faq" className="bg-paper py-20">
