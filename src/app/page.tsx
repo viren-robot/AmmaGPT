@@ -109,13 +109,9 @@ const FAQS = [
 /** Campaign cards shown in a sideways-scrolling strip under the hero. */
 const GALLERY = [
   { src: "/ads/homework-battles.png", w: 1080, h: 1920, alt: "Tired of evening homework battles? Try AmmaGPT free for 10 days at ammagpt.com" },
-  { src: "/ads/evening-homework.png", w: 480, h: 600, alt: "Evening homework battle? Turn daily school stress into quiet confidence with a gentle home tutor" },
   { src: "/ads/personalised-tutoring.png", w: 1080, h: 1920, alt: "Personalized AI tutoring for kids: follows CBSE, ICSE, State boards and IB" },
   { src: "/ads/stories.png", w: 1080, h: 1350, alt: "Story-led mastery: hard topics explained with simple stories and examples" },
   { src: "/ads/quizzes-progress.png", w: 1080, h: 1350, alt: "Quick quizzes and progress: weekly reports keep parents informed" },
-  { src: "/ads/calm-evenings.png", w: 1080, h: 1350, alt: "Calm, confident study evenings. Start your 10-day free trial" },
-  { src: "/ads/invite-friend.png", w: 1080, h: 1920, alt: "Invite a friend: they get 20% off their first plan, you get 1 month free" },
-  { src: "/ads/share-code.png", w: 1080, h: 1920, alt: "Share your referral code from Settings with fellow parents" },
 ];
 
 export default function Home({ searchParams }: PageProps<"/">) {
@@ -195,7 +191,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
 
       {/* Campaign cards */}
       <section aria-label="AmmaGPT at a glance" className="pb-16">
-        <div className="no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-2">
+        <div className="no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-2 xl:justify-center">
           {GALLERY.map((g) => (
             <Image
               key={g.src}
