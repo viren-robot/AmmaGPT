@@ -7,7 +7,7 @@ import { authEnabled } from "@/lib/auth-config";
 const withAuth = auth((req) => {
   if (!req.auth) {
     const url = new URL("/sign-in", req.url);
-    url.searchParams.set("callbackUrl", req.nextUrl.pathname);
+    url.searchParams.set("callbackUrl", req.nextUrl.pathname + req.nextUrl.search);
     return NextResponse.redirect(url);
   }
 });
