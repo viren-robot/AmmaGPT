@@ -7,11 +7,11 @@ import { aiErrorMessage, recordAiSuccess } from "@/lib/ai-health";
 import { checkLimit, recordUsage } from "@/lib/usage";
 import { NOTE_BODY_MAX, buildInstructions, emptyProgress, profileSchema, progressSchema } from "@/lib/profile";
 
-export const maxDuration = 60;
+export const maxDuration = 120; // a 20-question quiz takes longer to write
 
 const bodySchema = z.object({
   topic: z.string().trim().min(1).max(120),
-  count: z.number().int().min(3).max(10).default(5),
+  count: z.number().int().min(3).max(20).default(5),
   profile: profileSchema,
   progress: progressSchema.default(emptyProgress),
   /** Optional: build the quiz from one of the learner's notes. */

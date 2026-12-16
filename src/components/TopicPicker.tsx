@@ -10,6 +10,7 @@ export default function TopicPicker({
   error,
   onPick,
   progress,
+  extra,
 }: {
   title: string;
   subtitle: string;
@@ -18,6 +19,8 @@ export default function TopicPicker({
   error: string;
   onPick: (t: string) => void;
   progress: Progress;
+  /** Optional settings shown under the topic box (e.g. how many quiz questions). */
+  extra?: React.ReactNode;
 }) {
   const [t, setT] = useState("");
   const recent = [...progress.topics].reverse().slice(0, 6);
@@ -43,6 +46,7 @@ export default function TopicPicker({
           {loading ? "Making…" : action}
         </button>
       </form>
+      {extra}
       {recent.length > 0 && (
         <div className="mt-5">
           <p className="mb-2 text-xs uppercase tracking-wide text-muted">From what you studied</p>

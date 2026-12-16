@@ -1,6 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
 import { postJSON, type Seed } from "@/lib/api";
+
+const QUIZ_COUNTS = [5, 10, 15, 20];
+const COUNT_KEY = "ammagpt.quizCount";
 import type { Profile, Progress } from "@/lib/profile";
 import Making from "./Making";
 import TopicPicker from "./TopicPicker";
@@ -26,9 +29,18 @@ export default function Quiz({
   const [score, setScore] = useState(0);
   const [loading, setLoading] = useState(Boolean(seed));
   const [err, setErr] = useState("");
+  // How many questions: the learner's last choice is remembered on this device.
+  const [count, setCount] = useState<number>(() => {
+    const saved = typeof window === "undefined" ? NaN : Number(localStorage.getItem(COUNT_KEY));
+    return QUIZ_COUNTS.includes(saved) ? saved : 5;
+  });
+  const pickCount = (n: number) => {
+    setCount(n);
+    localStorage.setItem(COUNT_KEY, String(n));
+  };
 
   const load = (t: string, source?: string) =>
-    postJSON<{ questions: Q[] }>("/api/quiz", { topic: t, count: 5, profile, progress, source })
+    postJSON<{ questions: Q[] }>("/api/quiz", { topic: t, count, profile, progress, source })
       .then((data) => {
         setQs(data.questions);
         setI(0);
@@ -52,7 +64,39 @@ export default function Quiz({
   }, []);
 
   if (!qs && loading && seed) return <Making what="a quiz" topic={topic} />;
-  if (!qs) return <TopicPicker title="Quiz time!" subtitle="Amma will make a quiz just for your level." action="Make my quiz" loading={loading} error={err} onPick={start} progress={progress} />;
+  if (!qs)
+    return (
+      <TopicPicker
+        title="Quiz time!"
+        subtitle="Amma will make a quiz just for your level."
+        action="Make my quiz"
+        loading={loading}
+        error={err}
+        onPick={start}
+        progress={progress}
+        extra={
+          <div className="mt-4">
+            <p id="quiz-count" className="mb-2 text-sm font-semibold">How many questions?</p>
+            <div className="mx-auto flex max-w-xs gap-2" role="radiogroup" aria-labelledby="quiz-count">
+              {QUIZ_COUNTS.map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  role="radio"
+                  aria-checked={count === n}
+                  disabled={loading}
+                  onClick={() => pickCount(n)}
+                  className={`flex-1 rounded-xl border py-2.5 font-semibold transition active:scale-95 ${count === n ? "border-terracotta bg-terracotta text-white" : "border-line bg-paper hover:border-saffron"}`}
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
+            {count >= 15 && <p className="mt-2 text-xs text-muted">Longer quizzes take a little longer to make.</p>}
+          </div>
+        }
+      />
+    );
 
   const done = i >= qs.length;
   if (done) {
