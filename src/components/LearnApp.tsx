@@ -12,6 +12,7 @@ import Notes from "@/components/Notes";
 import ProfileForm from "@/components/Onboarding";
 import Quiz from "@/components/Quiz";
 import Settings from "@/components/Settings";
+import Connectors from "@/components/Connectors";
 import TrialReminder from "@/components/TrialReminder";
 import type { Seed } from "@/lib/api";
 import { getSaved, newSavedId } from "@/lib/saved-client";
@@ -32,6 +33,7 @@ const TABS = [
   { id: "practice", label: "Practice", icon: "📘" },
   { id: "mun", label: "MUN", icon: "🌍" },
   { id: "me", label: "Progress", icon: "🌱" },
+  { id: "connectors", label: "Connectors", icon: "🔌" },
   { id: "settings", label: "Settings", icon: "⚙️" },
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
@@ -42,6 +44,7 @@ const MORE: { id: Tab; hint: string }[] = [
   { id: "quiz", hint: "5 quick questions on any topic" },
   { id: "cards", hint: "Revise with flip cards" },
   { id: "mun", hint: "Speech and resolution from a guide" },
+  { id: "connectors", hint: "Apps Amma can use for you" },
   { id: "settings", hint: "Profile, plan and invite friends" },
 ];
 const tabInfo = (id: Tab) => TABS.find((t) => t.id === id)!;
@@ -191,6 +194,7 @@ export default function LearnApp({ user, access }: { user: SessionUser; access: 
             }}
           />
         )}
+        {tab === "connectors" && <Connectors />}
         {tab === "settings" && (
           <Settings
             user={user}

@@ -6,6 +6,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import type { Note, Profile, Progress } from "@/lib/profile";
 import Logo from "@/components/Logo";
+import { connectorOfTool } from "@/lib/connectors";
 import { putSaved } from "@/lib/saved-client";
 
 export type SavedChat = { messages: UIMessage[] };
@@ -170,7 +171,11 @@ export default function Chat({
                     className={`rounded-2xl px-4 py-2.5 ${m.role === "user" ? "bg-terracotta text-white" : "prose-amma border border-line bg-paper"}`}
                   >
                     {m.parts.map((part, i) =>
-                      part.type === "text" ? (
+                      part.type === "dynamic-tool" ? (
+                        <p key={i} className="not-prose my-1 inline-block rounded-full bg-saffron/15 px-2.5 py-0.5 text-xs font-semibold text-muted">
+                          🔌 {part.state === "output-available" ? "Used" : part.state === "output-error" ? "Couldn't use" : "Using"} {connectorOfTool(part.toolName)?.name ?? "a connected app"}
+                        </p>
+                      ) : part.type === "text" ? (
                         m.role === "user" ? (
                           <p key={i} className="whitespace-pre-wrap">{part.text}</p>
                         ) : (

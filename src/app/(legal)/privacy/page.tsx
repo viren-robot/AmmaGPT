@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Privacy policy · AmmaGPT" };
 
 export default function Privacy() {
   return (
-    <LegalPage title="Privacy policy" updated="11 December 2026">
+    <LegalPage title="Privacy policy" updated="16 December 2026">
       <p>
         {OPERATOR_NAME} runs AmmaGPT. We collect as little as we can, and we never sell your data or use it for advertising. This page explains
         exactly what happens to your information.
@@ -20,6 +20,7 @@ export default function Privacy() {
         <li><b>Your notes:</b> notes you write are saved to your account in our database, so you can open them on any device you sign in on. A copy is also kept in your browser so they work offline. Only you can see them. Deleting a note, or erasing everything in Settings, deletes it from our database too.</li>
         <li><b>Questions you ask:</b> when you chat, make a quiz or flashcards, or use MUN mode, your question is sent to our server together with your profile, notes and progress (and any research guide you upload), so the AI can tailor the answer. We pass it to the AI provider to write the answer. The conversation itself is saved to your account as described above; we don&apos;t use it for anything else.</li>
         <li><b>Subscription records:</b> to run the free trial and subscription, we store your account ID, your sign-in email (so we can help you with payments), when your free trial started, and your Razorpay subscription ID and status. Nothing from your profile or notes is stored there.</li>
+        <li><b>Apps you connect (Connectors):</b> if you connect an app in the Connectors screen, you sign in to that app on its own page and it gives AmmaGPT a sign-in key (token) for your account there. We store that key with your account and use it only when Amma uses that app for you during a chat. You can switch a connector off or disconnect it anytime; disconnecting, or erasing everything in Settings, deletes the key.</li>
         <li><b>Usage counts:</b> how many AI requests your account makes each day and their estimated cost, kept for 40 days, so we can apply fair-use daily limits and keep AmmaGPT affordable.</li>
         <li><b>Technical logs:</b> our hosting provider keeps short-lived server logs (for example, which pages were requested and errors) to keep the service working and secure.</li>
       </ul>

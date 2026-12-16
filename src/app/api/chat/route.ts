@@ -1,4 +1,5 @@
-import { convertToModelMessages, createUIMessageStreamResponse, streamText, toUIMessageStream, type UIMessage } from "ai";
+import { convertToModelMessages, createUIMessageStreamResponse, stepCountIs, streamText, toUIMessageStream, type UIMessage } from "ai";
+import { connectorTools } from "@/lib/connector-auth";
 import { z } from "zod";
 import { paywall } from "@/lib/billing";
 import { MODEL } from "@/lib/model";
@@ -10,13 +11,14 @@ import { buildInstructions, emptyProgress, notesSchema, profileSchema, progressS
 export const maxDuration = 60;
 
 /**
- * Drops the model's earlier hidden reasoning before sending the chat back. Anthropic binds each reasoning block
+ * Drops the model's earlier hidden reasoning, and earlier connector tool steps, before sending the chat back. Anthropic binds each reasoning block
  * to the exact system prompt it was made with, and Amma's prompt changes between turns (new topics, quiz scores,
  * notes), so re-sending old reasoning makes the API reject the request. The visible conversation is all Amma needs.
+ * Old tool steps are dropped too: the connector may be switched off now, and Amma's reply already summarises them.
  */
 function withoutReasoning(messages: UIMessage[]): UIMessage[] {
   return messages
-    .map((m) => ({ ...m, parts: m.parts.filter((p) => !p.type.startsWith("reasoning")) }))
+    .map((m) => ({ ...m, parts: m.parts.filter((p) => !p.type.startsWith("reasoning") && p.type !== "dynamic-tool" && !p.type.startsWith("tool-") && p.type !== "step-start") }))
     .filter((m) => m.parts.length > 0);
 }
 
@@ -39,19 +41,29 @@ export async function POST(req: Request) {
   if (!parsed.success) return Response.json({ error: "Invalid request" }, { status: 400 });
   const { messages, profile, progress, notes } = parsed.data;
 
+  // Tools from the apps this learner has connected and switched on (each with their own sign-in).
+  const connected = await connectorTools(u.uid, new URL(req.url).origin);
+  const toolNote = connected.names.length
+    ? `\n\nThe learner has connected these apps: ${connected.names.join(", ")}. Use their tools only when they help with the learner's studies or when asked. Before changing or creating anything in a connected app, say what you will do and ask the learner to confirm. Never reveal personal information from these apps beyond what the learner asked for.`
+    : "";
+
   const result = streamText({
     model: MODEL,
     instructions: buildInstructions(
       profile,
       progress,
       notes,
-      "Format with Markdown. Keep answers focused; offer to go deeper rather than writing walls of text.",
+      "Format with Markdown. Keep answers focused; offer to go deeper rather than writing walls of text." + toolNote,
     ),
+    ...(connected.names.length ? { tools: connected.tools, stopWhen: stepCountIs(6) } : {}),
     messages: await convertToModelMessages(withoutReasoning(messages as UIMessage[])),
     onFinish: ({ totalUsage }) => {
       recordAiSuccess();
       recordUsage(u.uid, totalUsage);
+      void connected.close();
     },
+    onError: () => void connected.close(),
+    onAbort: () => void connected.close(),
   });
 
   return createUIMessageStreamResponse({ stream: toUIMessageStream({ stream: result.stream, onError: aiErrorMessage }) });

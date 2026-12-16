@@ -304,6 +304,7 @@ export function useLearner(uid: string) {
         if (profileOn.has(uid)) {
           clearTimeout(profileTimers.get(uid));
           void fetch("/api/profile", { method: "DELETE" }).catch((e) => console.error(e));
+          void fetch("/api/connectors", { method: "DELETE" }).catch((e) => console.error(e));
         }
         for (const kind of ["chats", "mun"])
           void fetch(`/api/saved/${kind}`, { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ all: true }) }).catch((e) =>
