@@ -1,4 +1,3 @@
-import { maskPhone } from "./phone";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { TRIAL_DAYS, PLANS, type PlanId, type PrepaidPlan } from "./plans";
 import { redisEnabled, store } from "./redis";
@@ -44,8 +43,6 @@ type BillingRecord = {
   refUsed?: boolean;
   /** The order waiting for payment was given the friend discount. */
   orderDiscount?: boolean;
-  /** Verified mobile number (E.164). One free trial per number. */
-  phone?: string;
 };
 
 export type Access =
@@ -67,8 +64,6 @@ export type Access =
       discount: number;
       /** Can still enter a friend's referral code (never bought a plan, no code yet). */
       canUseCode: boolean;
-      /** The number this account signed in with, masked (e.g. "+91 98•••••210"), or null for Google accounts. */
-      phone: string | null;
     };
 
 const key = (uid: string) => `billing:${uid}`;
@@ -95,7 +90,6 @@ async function load(uid: string): Promise<BillingRecord> {
     referredBy: rec.referredBy ? String(rec.referredBy) : undefined,
     refUsed: rec.refUsed === "1" || rec.refUsed === 1 || rec.refUsed === true,
     orderDiscount: rec.orderDiscount === "1" || rec.orderDiscount === 1 || rec.orderDiscount === true,
-    phone: rec.phone ? String(rec.phone) : undefined,
   };
 }
 
@@ -158,7 +152,6 @@ function toAccess(rec: BillingRecord): Access {
     monthlyActive: paid && !granted && rec.plan === "monthly" && rec.status !== "prepaid" && !cancelling,
     discount: rec.referredBy && !rec.refUsed ? REF_PERCENT : 0,
     canUseCode: !rec.referredBy && !hasBought(rec),
-    phone: rec.phone ? maskPhone(rec.phone) : null,
   };
 }
 
@@ -310,7 +303,7 @@ export async function listUsers(): Promise<AdminUser[]> {
       const granted = a.state === "active" && rec.status === "granted";
       return {
         uid,
-        email: rec.email ?? (rec.phone ? `📱 ${rec.phone}` : null),
+        email: rec.email ?? null,
         state: a.state,
         plan: granted ? "granted" : a.plan,
         trialEndsAt: a.trialEndsAt,
@@ -454,26 +447,4 @@ async function rewardReferrer(referrer: string) {
   if (Number(raw[`refRewards${year}`] ?? 0) >= REF_MAX_PER_YEAR) return;
   await redis!.hincrby(key(referrer), `refRewards${year}`, 1);
   await grantDays(referrer, REF_REWARD_DAYS);
-}
-
-// ---- Phone verification ----
-
-/**
- * Records the mobile number of an account that signs in with its phone (so admins can recognise it).
- * Each number belongs to one account. Returns null on success, or a friendly reason.
- */
-export async function linkPhone(uid: string, email: string | null | undefined, phone: string): Promise<string | null> {
-  if (!billingEnabled) return "Phone verification isn't available right now.";
-  const rec = await load(uid);
-  if (rec.phone === phone) return null;
-  const owner = await redis!.get(`phone:${phone}`);
-  if (owner && owner !== uid) {
-    const ownerEmail = await redis!.hget(key(owner), "email");
-    const same = email && ownerEmail && String(ownerEmail).toLowerCase() === email.toLowerCase();
-    if (!same) return "This number is already linked to another AmmaGPT account. Sign in with that Google account, or use a different number.";
-  }
-  if (rec.phone && rec.phone !== phone) await redis!.del(`phone:${rec.phone}`);
-  await redis!.set(`phone:${phone}`, uid);
-  await save(uid, { phone });
-  return null;
 }

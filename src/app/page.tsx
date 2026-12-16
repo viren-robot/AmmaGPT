@@ -2,7 +2,7 @@ import { auth } from "@/auth";
 import Link from "next/link";
 import { connection } from "next/server";
 import { cache, Suspense } from "react";
-import { authEnabled, phoneSignInEnabled } from "@/lib/auth-config";
+import { authEnabled } from "@/lib/auth-config";
 import { billingEnabled } from "@/lib/billing";
 import { SiteFooter } from "@/components/LegalPage";
 import Image from "next/image";
@@ -316,7 +316,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
         <Logo size={96} className="mx-auto" />
         <h2 className="mt-4 font-serif text-4xl font-semibold">Give your child a head start this term.</h2>
         <p className="mx-auto mt-3 max-w-xl text-muted">
-          Sign in with {phoneSignInEnabled ? "Google or your mobile number" : "Google"}, tell Amma your child&apos;s grade, board (CBSE, ICSE, State boards, IB, IGCSE) and interests, and they can start learning in under a minute.
+          Sign in with Google, tell Amma your child&apos;s grade, board (CBSE, ICSE, State boards, IB, IGCSE) and interests, and they can start learning in under a minute.
         </p>
         {billingEnabled && <p className="mt-2 font-semibold text-terracotta">{PRICING}</p>}
         {authEnabled ? (

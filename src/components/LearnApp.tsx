@@ -69,12 +69,11 @@ export default function LearnApp({ user, access }: { user: SessionUser; access: 
   const [practiceSeed, setPracticeSeed] = useState<{ key: number; topic: string } | null>(null);
 
   if (!ready) return null;
-
   if (!profile) {
     const acc = billing.access;
     return (
       <ProfileForm
-        suggestedName={user.id.startsWith("p-") ? "" : (user.name.split(" ")[0] ?? "")}
+        suggestedName={user.name.split(" ")[0] ?? ""}
         onDone={setProfile}
         referral={acc.enabled ? { canUse: acc.canUseCode, applied: acc.discount > 0, percent: 20, redeem: billing.redeem } : undefined}
       />
