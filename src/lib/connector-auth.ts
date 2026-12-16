@@ -11,7 +11,10 @@ import { redisEnabled, store } from "./redis";
  *   connclient:<id>:<origin> hash: info, dynamic   (one dynamic client registration per connector and site)
  *   connstate:<state>        JSON {uid, id, origin}, 15 minutes: finds the learner and connector on the way back
  */
-export const connectorsEnabled = redisEnabled && CONNECTORS.length > 0;
+/** Connectors that can actually be used here (a pre-registered app needs its keys set). */
+const isReady = (c: Connector) => !c.preRegistered || Boolean(process.env[c.preRegistered.idEnv] && process.env[c.preRegistered.secretEnv]);
+const READY = CONNECTORS.filter(isReady);
+export const connectorsEnabled = redisEnabled && READY.length > 0;
 
 const userKey = (uid: string, id: string) => `conn:${uid}:${id}`;
 const clientKey = (id: string, origin: string) => `connclient:${id}:${origin}`;
@@ -36,6 +39,7 @@ function provider(uid: string, c: Connector, origin: string, onRedirect: (url: U
   const k = userKey(uid, c.id);
   const ck = clientKey(c.id, origin);
   const allowed = new Set(c.authOrigins ?? [new URL(c.url).origin]);
+  const pre = c.preRegistered;
   return {
     get redirectUrl() {
       return callbackUrl(origin);
@@ -47,16 +51,23 @@ function provider(uid: string, c: Connector, origin: string, onRedirect: (url: U
         redirect_uris: [callbackUrl(origin)],
         grant_types: ["authorization_code", "refresh_token"],
         response_types: ["code"],
-        token_endpoint_auth_method: "none",
+        token_endpoint_auth_method: pre ? "client_secret_post" : "none",
       };
     },
     async clientInformation() {
+      if (pre) {
+        const id = process.env[pre.idEnv];
+        const secret = process.env[pre.secretEnv];
+        return id && secret ? ({ client_id: id, client_secret: secret, issuer: pre.issuer } as OAuthClientInformation) : undefined;
+      }
       return json<OAuthClientInformation>(await store.hget(ck, "info"));
     },
     async saveClientInformation(info) {
+      if (pre) return;
       await store.hset(ck, { info: JSON.stringify(info), dynamic: "1" });
     },
     async isClientInformationDynamicallyRegistered() {
+      if (pre) return false;
       return (await store.hget(ck, "dynamic")) === "1";
     },
     async tokens() {
@@ -98,7 +109,7 @@ function provider(uid: string, c: Connector, origin: string, onRedirect: (url: U
     async invalidateCredentials(scope) {
       if (scope === "all" || scope === "tokens") await store.hdel(k, ["tokens"]);
       if (scope === "all" || scope === "verifier") await store.hdel(k, ["verifier"]);
-      if (scope === "all" || scope === "client") await store.del(ck);
+      if ((scope === "all" || scope === "client") && !pre) await store.del(ck);
     },
     redirectToAuthorization(url) {
       onRedirect(url);
@@ -111,7 +122,7 @@ export type ConnectorStatus = { id: string; name: string; icon: string; descript
 /** Every approved connector, with this learner's status. */
 export async function listConnectors(uid: string): Promise<ConnectorStatus[]> {
   return Promise.all(
-    CONNECTORS.map(async (c) => {
+    READY.map(async (c) => {
       const h = (redisEnabled ? await store.hgetall(userKey(uid, c.id)) : null) ?? {};
       const connected = Boolean(h.tokens);
       return { id: c.id, name: c.name, icon: c.icon, description: c.description, connected, enabled: connected && h.enabled === "1", needsReconnect: h.needsReconnect === "1" };
@@ -122,7 +133,7 @@ export async function listConnectors(uid: string): Promise<ConnectorStatus[]> {
 /** Start connecting: returns the sign-in page to send the learner to (or null if already authorised). */
 export async function startConnect(uid: string, id: string, origin: string): Promise<string | null> {
   const c = connectorById(id);
-  if (!c) throw new Error("Unknown connector.");
+  if (!c || !isReady(c)) throw new Error("Unknown connector.");
   let target: URL | null = null;
   const fetch = guardedFetch();
   try {

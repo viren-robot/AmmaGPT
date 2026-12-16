@@ -17,9 +17,24 @@ export type Connector = {
    * origin. Anything else the server suggests is refused, so a connector can't redirect sign-in somewhere unexpected.
    */
   authOrigins?: string[];
+  /**
+   * For apps that don't allow self-registration: the client is registered in the app's developer portal and its
+   * ID/secret live in these server environment variables (names only here, never values). `issuer` is the app's
+   * OAuth issuer, so the secret is only ever sent to that sign-in server.
+   */
+  preRegistered?: { idEnv: string; secretEnv: string; issuer: string };
 };
 
 export const CONNECTORS: Connector[] = [
+  {
+    id: "canva",
+    name: "Canva",
+    icon: "🎨",
+    description: "Find your Canva designs and get help making posters, slides and project work.",
+    url: "https://api.canva.com/connect/v1/mcp",
+    authOrigins: ["https://www.canva.com"],
+    preRegistered: { idEnv: "CANVA_CLIENT_ID", secretEnv: "CANVA_CLIENT_SECRET", issuer: "https://www.canva.com" },
+  },
   // Example:
   // { id: "notion", name: "Notion", icon: "📓", description: "Read and add to your study notes in Notion.",
   //   url: "https://mcp.notion.com/mcp" },
