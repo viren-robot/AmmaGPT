@@ -137,13 +137,15 @@ export async function startConnect(uid: string, id: string, origin: string): Pro
   let target: URL | null = null;
   const fetch = guardedFetch();
   try {
-    const result = await auth(provider(uid, c, origin, (u) => (target = u)), { serverUrl: c.url, fetchFn: fetch });
+    const result = await auth(provider(uid, c, origin, (u) => (target = u)), { serverUrl: c.url, scope: c.scopes, fetchFn: fetch });
     if (result === "AUTHORIZED") {
       await store.hset(userKey(uid, id), { enabled: "1", needsReconnect: "" });
       return null;
     }
     if (!target) throw new Error("The connector didn't offer a sign-in page.");
-    return String(target);
+    const page = new URL(target as URL);
+    for (const [k, v] of Object.entries(c.authParams ?? {})) page.searchParams.set(k, v);
+    return String(page);
   } finally {
     await fetch.close();
   }
@@ -163,6 +165,7 @@ export async function finishConnect(uid: string, params: URLSearchParams): Promi
     await auth(provider(uid, c, rec.origin), {
       serverUrl: c.url,
       authorizationCode: params.get("code") ?? "",
+      scope: c.scopes,
       callbackState: state,
       callbackIssuer: params.get("iss") ?? undefined,
       fetchFn: fetch,

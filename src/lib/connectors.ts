@@ -23,6 +23,10 @@ export type Connector = {
    * OAuth issuer, so the secret is only ever sent to that sign-in server.
    */
   preRegistered?: { idEnv: string; secretEnv: string; issuer: string };
+  /** Scopes to ask for (space-separated); default: whatever the server advertises. */
+  scopes?: string;
+  /** Extra parameters for the sign-in page, e.g. Google's access_type=offline. */
+  authParams?: Record<string, string>;
 };
 
 export const CONNECTORS: Connector[] = [
@@ -34,6 +38,28 @@ export const CONNECTORS: Connector[] = [
     url: "https://api.canva.com/connect/v1/mcp",
     authOrigins: ["https://www.canva.com"],
     preRegistered: { idEnv: "CANVA_CLIENT_ID", secretEnv: "CANVA_CLIENT_SECRET", issuer: "https://www.canva.com" },
+  },
+  {
+    id: "google-docs",
+    name: "Google Docs",
+    icon: "📝",
+    description: "Read your Google Docs and help write, edit and improve them.",
+    url: "https://docsmcp.googleapis.com/mcp",
+    authOrigins: ["https://accounts.google.com"],
+    preRegistered: { idEnv: "AUTH_GOOGLE_ID", secretEnv: "AUTH_GOOGLE_SECRET", issuer: "https://accounts.google.com" },
+    scopes: "https://www.googleapis.com/auth/documents https://www.googleapis.com/auth/drive.file",
+    authParams: { access_type: "offline", prompt: "consent", include_granted_scopes: "true" },
+  },
+  {
+    id: "google-slides",
+    name: "Google Slides",
+    icon: "🖼️",
+    description: "Read your Google Slides and help build and improve presentations.",
+    url: "https://slidesmcp.googleapis.com/mcp",
+    authOrigins: ["https://accounts.google.com"],
+    preRegistered: { idEnv: "AUTH_GOOGLE_ID", secretEnv: "AUTH_GOOGLE_SECRET", issuer: "https://accounts.google.com" },
+    scopes: "https://www.googleapis.com/auth/presentations https://www.googleapis.com/auth/drive.file",
+    authParams: { access_type: "offline", prompt: "consent", include_granted_scopes: "true" },
   },
   {
     id: "notion",
