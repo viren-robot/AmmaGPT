@@ -27,6 +27,8 @@ export type Connector = {
   scopes?: string;
   /** Extra parameters for the sign-in page, e.g. Google's access_type=offline. */
   authParams?: Record<string, string>;
+  /** Hidden until this server environment variable is "1" (for connectors whose setup isn't finished). */
+  switchEnv?: string;
 };
 
 export const CONNECTORS: Connector[] = [
@@ -49,6 +51,7 @@ export const CONNECTORS: Connector[] = [
     preRegistered: { idEnv: "AUTH_GOOGLE_ID", secretEnv: "AUTH_GOOGLE_SECRET", issuer: "https://accounts.google.com" },
     scopes: "https://www.googleapis.com/auth/documents https://www.googleapis.com/auth/drive.file",
     authParams: { access_type: "offline", prompt: "consent", include_granted_scopes: "true" },
+    switchEnv: "GOOGLE_CONNECTORS_ENABLED",
   },
   {
     id: "google-slides",
@@ -60,6 +63,7 @@ export const CONNECTORS: Connector[] = [
     preRegistered: { idEnv: "AUTH_GOOGLE_ID", secretEnv: "AUTH_GOOGLE_SECRET", issuer: "https://accounts.google.com" },
     scopes: "https://www.googleapis.com/auth/presentations https://www.googleapis.com/auth/drive.file",
     authParams: { access_type: "offline", prompt: "consent", include_granted_scopes: "true" },
+    switchEnv: "GOOGLE_CONNECTORS_ENABLED",
   },
   {
     id: "notion",
