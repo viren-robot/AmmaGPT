@@ -10,7 +10,7 @@ export default function PlanChooser({ plans, href, signedIn }: { plans: Plan[]; 
   const p = plans.find((x) => x.id === pick)!;
   return (
     <div className="mt-10">
-      <div className="grid gap-3 text-left sm:grid-cols-3 sm:gap-4" role="radiogroup" aria-label="Plans">
+      <div className="mx-auto grid max-w-2xl gap-3 text-left sm:grid-cols-2 sm:gap-4" role="radiogroup" aria-label="Plans">
         {plans.map((c) => {
           const on = c.id === pick;
           return (
@@ -47,7 +47,7 @@ export default function PlanChooser({ plans, href, signedIn }: { plans: Plan[]; 
       >
         {signedIn ? `Open AmmaGPT · ${p.label} plan ${p.price}` : `Start 10 days free · then ${p.price} for ${p.label}`}
       </Link>
-      <p className="mt-2 text-xs text-muted">No card needed to start. Pick and pay for a plan inside the app whenever youYou choose and pay only after the free days, inside the app. No card needed to start.apos;re ready.</p>
+      <p className="mt-2 text-xs text-muted">No card needed to start. You choose and pay only after the free days, inside the app.</p>
     </div>
   );
 }

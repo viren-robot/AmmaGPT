@@ -95,7 +95,7 @@ export default function TrialReminder({
         )}
 
         <p className="mt-4 text-sm text-muted">
-          Keep the progress going from <b className="text-ink">₹99 for a month</b>, or ₹899 for a whole year (about ₹75 a month). One payment, no AutoPay. A plan bought now starts when the free days end.
+          Keep the progress going from <b className="text-ink">₹29 for a month</b>, or ₹299 for a whole year (about ₹25 a month). One payment, no AutoPay. A plan bought now starts when the free days end.
         </p>
         <div className="mt-5 flex flex-col gap-2 sm:flex-row">
           <button

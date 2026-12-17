@@ -24,11 +24,11 @@ export default function Terms() {
         <li>Each account gets 10 days of free access, starting from its first sign-in. The free trial is given once per account and is not reset by signing out or changing device.</li>
         <li>After that, continued access to Learn, Quiz, Flashcards and MUN mode (Amma Plus) needs one of these plans:
           <ul>
-            <li><b>1 month:</b> ₹99, paid once. Gives 1 month of access. Does not renew automatically.</li>
-            <li><b>6 months:</b> ₹499, paid once. Gives 6 months of access. Does not renew automatically.</li>
-            <li><b>1 year:</b> ₹899, paid once. Gives 12 months of access. Does not renew automatically.</li>
+            <li><b>1 month:</b> ₹29, paid once. Gives 1 month of access. Does not renew automatically.</li>
+            <li><b>1 year:</b> ₹299, paid once. Gives 12 months of access. Does not renew automatically.</li>
           </ul>
         </li>
+        <li>On 17 December 2026 we lowered our prices (from ₹99 for 1 month, ₹499 for 6 months and ₹899 for 1 year). Anyone who bought a plan at the old prices automatically gets extra access so their payment is worth what it buys at the new prices: 73 extra days for a ₹99 month, 392 extra days for a ₹499 6-month pass and 730 extra days for a ₹899 year.</li>
         <li>A plan bought during the free trial starts when the free trial ends. Buying another pass adds its time to the end of your current paid period.</li>
         <li>Payments are processed by Razorpay. We never see or store your card, UPI or bank details.</li>
         <li>No plan renews automatically or sets up AutoPay. To keep learning after a plan ends, buy another. See our <Link href="/refunds">refund policy</Link>.</li>

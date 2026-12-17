@@ -20,8 +20,8 @@ const isSignedIn = cache(async () => {
   return Boolean((await auth())?.user);
 });
 
-const START = { href: authEnabled ? "/sign-in" : "#get-started", label: "Start learning — it's just ₹99" };
-const PRICING = "10 days free, then ₹99 for a month, ₹499 for 6 months or ₹899 a year.";
+const START = { href: authEnabled ? "/sign-in" : "#get-started", label: "Start learning — it's just ₹29" };
+const PRICING = "10 days free, then just ₹29 a month or ₹299 for a whole year.";
 const CONTINUE = { href: "/learn", label: "Continue learning →" };
 
 async function HeaderLinks() {
@@ -54,7 +54,7 @@ async function MobileCta() {
   return signedIn ? (
     <StickyCta href={CONTINUE.href} label="Open AmmaGPT" />
   ) : (
-    <StickyCta href={START.href} label="Try 10 days free" note={billingEnabled ? "Then from ₹99. No AutoPay." : undefined} />
+    <StickyCta href={START.href} label="Try 10 days free" note={billingEnabled ? "Then from ₹29. No AutoPay." : undefined} />
   );
 }
 
@@ -107,9 +107,8 @@ const LEARNERS = [
 ];
 
 const PLAN_CARDS = [
-  { id: "monthly", label: "1 month", price: "₹99", note: "Try a month. Pay once.", perDay: "₹3.3 a day" },
-  { id: "half", label: "6 months", price: "₹499", note: "About ₹83 a month. Save ₹95.", perDay: "₹2.7 a day" },
-  { id: "year", label: "1 year", price: "₹899", note: "About ₹75 a month. Save ₹289.", perDay: "₹2.5 a day", best: true },
+  { id: "monthly", label: "1 month", price: "₹29", note: "Try a month. Pay once.", perDay: "About ₹1 a day" },
+  { id: "year", label: "1 year", price: "₹299", note: "About ₹25 a month. Save ₹49.", perDay: "Under ₹1 a day", best: true },
 ];
 
 /** Pricing and referral sections: their buttons go to the app when signed in, to sign-up otherwise. */
@@ -130,7 +129,7 @@ const FAQS = [
   { q: "Which classes and boards does it cover?", a: "From primary school to Class 12 and beyond, for CBSE, ICSE, State boards, IB and IGCSE. Your child picks their grade, board and subjects, and Amma follows that syllabus." },
   { q: "How can I see how my child is doing?", a: "Open the Progress page on your child's account. A weekly report shows the topics they studied, quiz scores, what they're doing well in and what needs more practice, and you can share it on WhatsApp in one tap." },
   { q: "Is it safe and private?", a: "Your child's notes, chats, MUN drafts, profile and progress are saved privately to their own account, so they're available on any device they sign in on. Only they can see them. We never sell data or show ads, and you can erase everything from Settings anytime. Questions are sent to our AI provider only to write Amma's answers. Read our privacy policy for the full details." },
-  { q: "How much does it cost?", a: "The first 10 days are free (once per account). After that, choose ₹99 for 1 month, or save with ₹499 for 6 months or ₹899 for a year. Every plan is a single payment with no auto-renewal and no AutoPay, so you're never charged by surprise. Every plan covers every subject." },
+  { q: "How much does it cost?", a: "The first 10 days are free (once per account). After that, it's just ₹29 for 1 month, or ₹299 for a whole year. Every plan is a single payment with no auto-renewal and no AutoPay, so you're never charged by surprise. Every plan covers every subject." },
   { q: "Can it make mistakes?", a: "Like any AI, it occasionally can. Amma is told to say when she isn't sure, and we suggest checking important facts with your child's teacher or textbook." },
 ];
 
@@ -266,7 +265,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
 
       {/* Pricing */}
       <section id="pricing" className="mx-auto max-w-5xl px-5 py-20 text-center">
-        <h2 className="font-serif text-3xl font-semibold sm:text-4xl">Every subject. Every evening. About ₹3 a day.</h2>
+        <h2 className="font-serif text-3xl font-semibold sm:text-4xl">Every subject. Every evening. Under ₹1 a day.</h2>
         <p className="mx-auto mt-3 max-w-2xl text-muted">
           Start with <b className="text-ink">10 days free</b>. Then pick a plan. Each one covers every subject, with unlimited questions, quizzes,
           chapter practice and weekly reports. You pay once: no AutoPay, no auto-renewal.

@@ -12,7 +12,7 @@ export default function Refunds() {
 
       <h2>No auto-renewal</h2>
       <ul>
-        <li>Every plan (1 month, 6 months, 1 year) is a single payment. Nothing renews automatically and no AutoPay is set up, so there is nothing to cancel.</li>
+        <li>Every plan (₹29 for 1 month, ₹299 for 1 year) is a single payment. Nothing renews automatically and no AutoPay is set up, so there is nothing to cancel.</li>
         <li>If you subscribed earlier to the old auto-renewing monthly plan, you can still cancel it anytime from <b>Settings → Your plan</b> and keep access until the end of the paid month.</li>
         <li>Your notes, chats, MUN drafts, progress and settings stay in your account after a plan ends.</li>
       </ul>

@@ -4,9 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 
 const PLANS = [
-  { id: "monthly", label: "1 month", full: 99 },
-  { id: "half", label: "6 months", full: 499 },
-  { id: "year", label: "1 year", full: 899 },
+  { id: "monthly", label: "1 month", full: 29 },
+  { id: "year", label: "1 year", full: 299 },
 ];
 const STEPS = [
   { icon: "🔑", title: "Get your code", body: "Find it in Settings → Invite friends." },

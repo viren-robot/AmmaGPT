@@ -6,8 +6,8 @@ import { PLAN_ORDER, PLANS, REMIND_DAYS, type PlanId } from "@/lib/plans";
 import type { SessionUser } from "./LearnApp";
 import Logo from "@/components/Logo";
 
-export const PRICE = "₹99/month";
-export const PRICE_LINE = "₹99 for 1 month · ₹499 for 6 months · ₹899 for 1 year";
+export const PRICE = "₹29/month";
+export const PRICE_LINE = "₹29 for 1 month · ₹299 for 1 year";
 
 type RazorpayResponse = { razorpay_payment_id: string; razorpay_signature: string; razorpay_subscription_id?: string; razorpay_order_id?: string };
 type RazorpayCheckout = { open: () => void; on: (event: string, cb: (r: { error?: { description?: string } }) => void) => void };
@@ -170,7 +170,7 @@ export function PlanPicker({ billing }: { billing: Billing }) {
   const priceOf = (id: PlanId) => (discount ? `₹${Math.round((PLANS[id].amount / 100) * (1 - discount / 100))}` : PLANS[id].price);
   return (
     <div>
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         {PLAN_ORDER.map((id) => {
           const plan = PLANS[id];
           const off = monthlyRunning; // a running monthly plan must be cancelled before buying a pass
@@ -238,7 +238,7 @@ export function TrialBanner({ billing }: { billing: Billing }) {
       >
         <span>{ending ? "⏳ Free trial ending:" : "🎁 Your free trial:"} <b>{left(a.trialEndsAt - now)}</b> left</span>
         <button onClick={billing.openPlans} className="font-semibold text-terracotta underline-offset-2 hover:underline">
-          See plans (from ₹99)
+          See plans (from ₹29)
         </button>
       </div>
       {billing.plansOpen && (

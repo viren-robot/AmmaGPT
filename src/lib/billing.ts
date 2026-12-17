@@ -1,12 +1,12 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { TRIAL_DAYS, PLANS, type PlanId, type PrepaidPlan } from "./plans";
+import { TRIAL_DAYS, PLANS, REPRICE_BONUS_DAYS, type PlanId, type PrepaidPlan } from "./plans";
 import { redisEnabled, store } from "./redis";
 
 export { PLANS, type PlanId, type PrepaidPlan };
 
 /*
  * 10 free days (once per account), then a one-time pass (Razorpay Orders, no AutoPay mandate, no renewal):
- * ₹99 for 1 month, ₹499 for 6 months or ₹899 for a year. The older ₹99/month auto-renewing subscription
+ * ₹29 for 1 month or ₹299 for a year (₹499 6-month passes were sold earlier). The older ₹99/month auto-renewing subscription
  * code is kept only for anyone who already started one.
  * Each learner's billing record lives in Redis under `billing:<userId>`.
  * Billing switches on only when Razorpay and Redis are both configured; until then AmmaGPT is free.
@@ -43,6 +43,8 @@ type BillingRecord = {
   refUsed?: boolean;
   /** The order waiting for payment was given the friend discount. */
   orderDiscount?: boolean;
+  /** Pass bought at the new (Dec 2026) prices, or the price-cut bonus was already given. */
+  repriced?: boolean;
 };
 
 export type Access =
@@ -71,6 +73,10 @@ const key = (uid: string) => `billing:${uid}`;
 const USERS = "billing:users"; // every account that has a billing record, for the admin page
 
 async function load(uid: string): Promise<BillingRecord> {
+  return applyRepriceBonus(uid, await loadRaw(uid));
+}
+
+async function loadRaw(uid: string): Promise<BillingRecord> {
   // The first time we see a learner, their 10 free days start. It is never reset, so each account gets it once.
   const isNew = Number(await redis!.hsetnx(key(uid), "trialStart", String(Date.now()))) === 1;
   if (isNew) await redis!.sadd(USERS, uid);
@@ -90,7 +96,21 @@ async function load(uid: string): Promise<BillingRecord> {
     referredBy: rec.referredBy ? String(rec.referredBy) : undefined,
     refUsed: rec.refUsed === "1" || rec.refUsed === 1 || rec.refUsed === true,
     orderDiscount: rec.orderDiscount === "1" || rec.orderDiscount === 1 || rec.orderDiscount === true,
+    repriced: rec.repriced === "1" || rec.repriced === 1 || rec.repriced === true,
   };
+}
+
+/**
+ * Price cut: a pass bought at the old prices gets extra days once, so it's worth what the money buys now.
+ * New purchases are marked `repriced` when paid, so they never get it.
+ */
+async function applyRepriceBonus(uid: string, rec: BillingRecord): Promise<BillingRecord> {
+  if (rec.repriced || rec.status !== "prepaid" || !rec.plan || !rec.paidUntil) return rec;
+  const days = REPRICE_BONUS_DAYS[rec.plan];
+  const paidUntil = Math.max(rec.paidUntil, Date.now()) + days * 24 * 60 * 60 * 1000;
+  await save(uid, { paidUntil, repriced: true });
+  console.log(`billing: price-cut bonus of ${days} days for ${uid}`);
+  return { ...rec, paidUntil, repriced: true };
 }
 
 async function save(uid: string, patch: Partial<BillingRecord>) {
@@ -179,7 +199,7 @@ export async function paywall(uid: string): Promise<Response | null> {
   const a = await getAccess(uid);
   if (a.enabled && a.state === "expired")
     return Response.json(
-      { error: "Your 10 free days are over. Choose a plan (from ₹99) to keep learning with Amma.", code: "payment_required" },
+      { error: "Your 10 free days are over. Choose a plan (from ₹29) to keep learning with Amma.", code: "payment_required" },
       { status: 402 },
     );
   return null;
@@ -265,7 +285,7 @@ export async function verifyOrder(
   const from = Math.max(Date.now(), rec.paidUntil ?? 0, rec.trialStart + TRIAL_MS);
   const paidUntil = addMonths(from, PLANS[rec.orderPlan].months);
   const plan = rec.orderPlan;
-  await save(uid, { paidUntil, plan, status: "prepaid" });
+  await save(uid, { paidUntil, plan, status: "prepaid", repriced: true });
   await redis!.hdel(key(uid), ["orderId", "orderPlan", "orderDiscount"]);
   if (rec.orderDiscount) {
     await save(uid, { refUsed: true });
