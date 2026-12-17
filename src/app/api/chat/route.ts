@@ -8,7 +8,7 @@ import { aiErrorMessage, recordAiSuccess } from "@/lib/ai-health";
 import { checkLimit, recordUsage } from "@/lib/usage";
 import { buildInstructions, emptyProgress, notesSchema, profileSchema, progressSchema } from "@/lib/profile";
 
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 /**
  * Drops the model's earlier hidden reasoning, and earlier connector tool steps, before sending the chat back. Anthropic binds each reasoning block
@@ -55,7 +55,7 @@ export async function POST(req: Request) {
       notes,
       "Format with Markdown. Keep answers focused; offer to go deeper rather than writing walls of text." + toolNote,
     ),
-    ...(connected.names.length ? { tools: connected.tools, stopWhen: stepCountIs(6) } : {}),
+    ...(connected.names.length ? { tools: connected.tools, stopWhen: stepCountIs(10) } : {}),
     messages: await convertToModelMessages(withoutReasoning(messages as UIMessage[])),
     onFinish: ({ totalUsage }) => {
       recordAiSuccess();
