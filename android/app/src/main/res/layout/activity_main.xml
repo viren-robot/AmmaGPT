@@ -30,10 +30,4 @@
             android:visibility="gone" />
     </FrameLayout>
 
-    <!-- AdMob banner: shown only while the learner is on the free trial (the website tells the app). -->
-    <FrameLayout
-        android:id="@+id/ad_container"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:visibility="gone" />
 </LinearLayout>

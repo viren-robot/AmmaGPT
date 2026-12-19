@@ -5,15 +5,11 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Bundle;
 import android.util.Base64;
-import android.util.DisplayMetrics;
 import android.view.View;
-import android.view.ViewGroup;
 import android.webkit.CookieManager;
-import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
@@ -21,37 +17,24 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.browser.customtabs.CustomTabsIntent;
 
-import com.google.android.gms.ads.AdRequest;
-import com.google.android.gms.ads.AdSize;
-import com.google.android.gms.ads.AdView;
-import com.google.android.gms.ads.MobileAds;
-import com.google.android.gms.ads.RequestConfiguration;
 
 import java.net.URISyntaxException;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 
-/**
- * AmmaGPT for Android: the ammagpt.com app in a WebView, plus a child-safe AdMob banner that is shown only
- * while the learner is on the free trial (the website tells the app through window.AmmaApp.setShowAds).
- */
+/** AmmaGPT for Android: the ammagpt.com app in a WebView. No ads. */
 public class MainActivity extends Activity {
     private static final String HOME = "https://ammagpt.com";
     private static final String START = HOME + "/learn";
-    private static final String AD_UNIT = "ca-app-pub-2429059331407928/6844678045";
     private static final int FILE_REQUEST = 41;
 
     private WebView web;
     private TextView offline;
-    private FrameLayout adContainer;
-    private AdView adView;
-    private boolean adsReady;
     /** True while a connected app's sign-in pages (Canva, Notion…) are open inside the app. */
     private boolean inConnectorSignIn;
     private ValueCallback<Uri[]> fileCallback;
@@ -63,7 +46,6 @@ public class MainActivity extends Activity {
         setContentView(R.layout.activity_main);
         web = findViewById(R.id.web);
         offline = findViewById(R.id.offline);
-        adContainer = findViewById(R.id.ad_container);
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -75,7 +57,6 @@ public class MainActivity extends Activity {
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true); // Razorpay checkout
 
-        web.addJavascriptInterface(new Bridge(), "AmmaApp");
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -215,51 +196,9 @@ public class MainActivity extends Activity {
         }
 
         @Override
-        public void onPageStarted(WebView view, String url, Bitmap favicon) {
-            // Ads appear only when the app screen says the learner is on the free trial.
-            setAdsVisible(false);
-        }
-
-        @Override
         public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
             if (request.isForMainFrame()) offline.setVisibility(View.VISIBLE);
         }
-    }
-
-    /** Called by the website (window.AmmaApp) — only honoured while ammagpt.com is showing. */
-    private class Bridge {
-        @JavascriptInterface
-        public void setShowAds(boolean show) {
-            runOnUiThread(() -> {
-                String url = web.getUrl();
-                Uri u = url == null ? null : Uri.parse(url);
-                setAdsVisible(show && u != null && "https".equals(u.getScheme()) && isOurs(u.getHost()));
-            });
-        }
-    }
-
-    private void setAdsVisible(boolean show) {
-        if (!show) {
-            adContainer.setVisibility(View.GONE);
-            return;
-        }
-        if (!adsReady) {
-            adsReady = true;
-            // Child-directed: no personalised ads, general-audience content only (Google Play Families policy).
-            MobileAds.setRequestConfiguration(new RequestConfiguration.Builder()
-                    .setTagForChildDirectedTreatment(RequestConfiguration.TAG_FOR_CHILD_DIRECTED_TREATMENT_TRUE)
-                    .setTagForUnderAgeOfConsent(RequestConfiguration.TAG_FOR_UNDER_AGE_OF_CONSENT_TRUE)
-                    .setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_G)
-                    .build());
-            MobileAds.initialize(this, status -> {});
-            adView = new AdView(this);
-            adView.setAdUnitId(AD_UNIT);
-            DisplayMetrics m = getResources().getDisplayMetrics();
-            adView.setAdSize(AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(this, (int) (m.widthPixels / m.density)));
-            adContainer.addView(adView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            adView.loadAd(new AdRequest.Builder().build());
-        }
-        adContainer.setVisibility(View.VISIBLE);
     }
 
     @Override
@@ -288,18 +227,10 @@ public class MainActivity extends Activity {
     protected void onPause() {
         super.onPause();
         CookieManager.getInstance().flush();
-        if (adView != null) adView.pause();
-    }
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-        if (adView != null) adView.resume();
     }
 
     @Override
     protected void onDestroy() {
-        if (adView != null) adView.destroy();
         web.destroy();
         super.onDestroy();
     }

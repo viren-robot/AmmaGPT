@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Paywall, TrialBanner, useBilling } from "@/components/Billing";
 import Chat, { type SavedChat } from "@/components/Chat";
 import History from "@/components/History";
@@ -80,14 +80,6 @@ export default function LearnApp({ user, access }: { user: SessionUser; access: 
   const [quizSeed, setQuizSeed] = useState<Seed | null>(null);
   const [cardSeed, setCardSeed] = useState<Seed | null>(null);
   const [practiceSeed, setPracticeSeed] = useState<{ key: number; topic: string } | null>(null);
-
-  // Android app: show its ad banner only during the free trial (never for paid plans or anywhere else).
-  const showAds = billing.access.enabled && billing.access.state === "trial";
-  useEffect(() => {
-    const app = (window as unknown as { AmmaApp?: { setShowAds?: (on: boolean) => void } }).AmmaApp;
-    app?.setShowAds?.(showAds);
-    return () => app?.setShowAds?.(false);
-  }, [showAds]);
 
   if (!ready) return null;
   if (!profile) {
