@@ -12,8 +12,11 @@ function detect(): Device {
   return "other";
 }
 
-/** A big "Get the app" button for the sidebar: downloads the Android app, or explains how to get it. Hidden inside the app. */
-export default function GetApp() {
+/**
+ * A big "Get the app" button (sidebar and homepage): downloads the Android app, or explains how to get it.
+ * Hidden inside the app. Using the app gives the app price: ₹1 less every month.
+ */
+export default function GetApp({ className = "mb-2 w-full" }: { className?: string }) {
   const device = useSyncExternalStore(
     () => () => {},
     detect,
@@ -29,12 +32,12 @@ export default function GetApp() {
         download={device === "android" ? "AmmaGPT.apk" : undefined}
         onClick={() => setOpen(true)}
         role="button"
-        className="mb-2 flex w-full cursor-pointer items-center gap-3 rounded-2xl bg-terracotta px-4 py-3 text-white shadow-sm transition hover:brightness-105 active:scale-[0.98]"
+        className={`${className} flex cursor-pointer items-center gap-3 rounded-2xl bg-terracotta px-4 py-3 text-white shadow-sm transition hover:brightness-105 active:scale-[0.98]`}
       >
         <span className="text-2xl">📲</span>
         <span className="min-w-0 text-left">
           <span className="block font-semibold leading-tight">Get the app</span>
-          <span className="block text-xs text-white/85">{device === "iphone" ? "Add AmmaGPT to your home screen" : "Install AmmaGPT on your Android phone"}</span>
+          <span className="block text-xs text-white/85">{device === "iphone" ? "Add AmmaGPT to your home screen" : "Pay ₹1 less every month in the app"}</span>
         </span>
       </a>
 
@@ -42,6 +45,11 @@ export default function GetApp() {
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-0 sm:items-center sm:p-4" onClick={() => setOpen(false)}>
           <div className="w-full max-w-md animate-[fadeUp_.2s_ease-out] rounded-t-3xl bg-paper p-6 pb-safe-3 shadow-xl sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
             <h2 className="font-serif text-2xl font-semibold">📲 Get the AmmaGPT app</h2>
+            {device !== "iphone" && (
+              <p className="mt-2 rounded-xl bg-leaf/10 px-3 py-2 text-sm font-semibold text-leaf">
+                App price: ₹1 less every month, so ₹28 a month or ₹287 a year, once you sign in through the app.
+              </p>
+            )}
             {device === "android" && (
               <>
                 <p className="mt-2 text-sm text-muted">The download has started. Then:</p>

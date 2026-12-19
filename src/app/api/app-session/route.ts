@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { encode } from "next-auth/jwt";
 import { redeemHandoff, type Handoff } from "@/lib/app-handoff";
+import { markAppInstalled } from "@/lib/billing";
 
 const MAX_AGE = 30 * 24 * 60 * 60; // Auth.js's default session length
 
@@ -9,6 +10,8 @@ async function signInApp(req: Request, who: Handoff | null) {
   const url = new URL(req.url);
   const secret = process.env.AUTH_SECRET;
   if (!who || !secret) return NextResponse.redirect(new URL("/sign-in?error=AppSignIn", url), 303);
+  // Signing in through the app unlocks the app price (₹1 off every month).
+  await markAppInstalled(who.uid).catch((e) => console.error("billing: couldn't mark app install", e));
   const secure = url.protocol === "https:";
   const name = secure ? "__Secure-authjs.session-token" : "authjs.session-token";
   const token = await encode({ token: { sub: who.uid, name: who.name, email: who.email, picture: who.image }, secret, salt: name, maxAge: MAX_AGE });

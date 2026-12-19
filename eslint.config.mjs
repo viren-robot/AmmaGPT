@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The Android and desktop apps are separate projects.
+    "android/**",
+    "desktop/**",
   ]),
 ]);
 

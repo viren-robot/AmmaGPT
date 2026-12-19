@@ -1,0 +1,61 @@
+{
+  "name": "ammagpt-desktop",
+  "productName": "AmmaGPT",
+  "version": "1.0.0",
+  "description": "AmmaGPT: a home tutor for your child, every evening.",
+  "author": "AmmaGPT",
+  "homepage": "https://ammagpt.com",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win portable --x64",
+    "dist:linux": "electron-builder --linux AppImage"
+  },
+  "build": {
+    "appId": "com.ammagpt.desktop",
+    "productName": "AmmaGPT",
+    "files": [
+      "main.js",
+      "build/icon.png"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "protocols": [
+      {
+        "name": "AmmaGPT",
+        "schemes": [
+          "ammagpt"
+        ]
+      }
+    ],
+    "win": {
+      "target": "portable",
+      "icon": "build/icon.png",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "AmmaGPT",
+      "artifactName": "AmmaGPT-Setup-${version}.${ext}"
+    },
+    "linux": {
+      "target": "AppImage",
+      "category": "Education",
+      "icon": "build/icon.png",
+      "artifactName": "AmmaGPT-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "AmmaGPT-${version}.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}

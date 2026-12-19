@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { TRIAL_DAYS, PLANS, REPRICE_BONUS_DAYS, type PlanId, type PrepaidPlan } from "./plans";
+import { TRIAL_DAYS, PLANS, REPRICE_BONUS_DAYS, priceFor, type PlanId, type PrepaidPlan } from "./plans";
 import { redisEnabled, store } from "./redis";
 
 export { PLANS, type PlanId, type PrepaidPlan };
@@ -45,6 +45,8 @@ type BillingRecord = {
   orderDiscount?: boolean;
   /** Pass bought at the new (Dec 2026) prices, or the price-cut bonus was already given. */
   repriced?: boolean;
+  /** Signed in through the Android or desktop app: gets the app price (₹1 off every month). */
+  appInstalled?: boolean;
 };
 
 export type Access =
@@ -66,6 +68,8 @@ export type Access =
       discount: number;
       /** Can still enter a friend's referral code (never bought a plan, no code yet). */
       canUseCode: boolean;
+      /** Uses the Android or desktop app, so pays the app price (₹1 less every month). */
+      appPrice: boolean;
     };
 
 const key = (uid: string) => `billing:${uid}`;
@@ -97,6 +101,7 @@ async function loadRaw(uid: string): Promise<BillingRecord> {
     refUsed: rec.refUsed === "1" || rec.refUsed === 1 || rec.refUsed === true,
     orderDiscount: rec.orderDiscount === "1" || rec.orderDiscount === 1 || rec.orderDiscount === true,
     repriced: rec.repriced === "1" || rec.repriced === 1 || rec.repriced === true,
+    appInstalled: rec.appInstalled === "1" || rec.appInstalled === 1 || rec.appInstalled === true,
   };
 }
 
@@ -172,6 +177,7 @@ function toAccess(rec: BillingRecord): Access {
     monthlyActive: paid && !granted && rec.plan === "monthly" && rec.status !== "prepaid" && !cancelling,
     discount: rec.referredBy && !rec.refUsed ? REF_PERCENT : 0,
     canUseCode: !rec.referredBy && !hasBought(rec),
+    appPrice: Boolean(rec.appInstalled),
   };
 }
 
@@ -259,10 +265,11 @@ export async function createOrder(uid: string, plan: PrepaidPlan) {
   if (a.enabled && a.monthlyActive)
     throw new PlanConflict("You have an auto-renewing monthly plan. Cancel it in Settings first, then buy a one-time plan.");
   const discounted = a.enabled && a.discount > 0;
-  const amount = discounted ? discountedAmount(PLANS[plan].amount, a.discount) : PLANS[plan].amount;
+  const app = a.enabled && a.appPrice;
+  const amount = priceFor(plan, { app, percent: discounted ? a.discount : 0 });
   const order = await razorpay<{ id: string; amount: number; currency: string }>("/orders", {
     method: "POST",
-    body: { amount, currency: "INR", receipt: `amma_${plan}_${Date.now()}`, notes: { userId: uid, plan, ...(discounted ? { referral: "friend-20" } : {}) } },
+    body: { amount, currency: "INR", receipt: `amma_${plan}_${Date.now()}`, notes: { userId: uid, plan, ...(discounted ? { referral: "friend-20" } : {}), ...(app ? { price: "app" } : {}) } },
   });
   await save(uid, { orderId: order.id, orderPlan: plan, orderDiscount: discounted });
   return { orderId: order.id, amount: order.amount, currency: order.currency, keyId: KEY_ID!, plan };
@@ -369,6 +376,12 @@ function combineByEmail(rows: AdminUser[]): AdminUser[] {
 }
 
 /** Give an account free access for some days, on top of any time it already has (admin only). */
+/** The account signed in through the Android or desktop app: from now on it pays the app price. */
+export async function markAppInstalled(uid: string) {
+  if (!billingEnabled) return;
+  await save(uid, { appInstalled: true });
+}
+
 export async function grantDays(uid: string, days: number) {
   const rec = await load(uid);
   const from = Math.max(Date.now(), rec.paidUntil ?? 0);

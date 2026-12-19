@@ -12,6 +12,7 @@ import LearnerSwitch from "@/components/home/LearnerSwitch";
 import StickyCta from "@/components/home/StickyCta";
 import PlanChooser from "@/components/home/PlanChooser";
 import ReferralSection from "@/components/home/ReferralSection";
+import GetApp from "@/components/GetApp";
 
 // The page is prerendered; only the sign-in-aware buttons are rendered per request.
 const isSignedIn = cache(async () => {
@@ -190,6 +191,9 @@ export default function Home({ searchParams }: PageProps<"/">) {
               See how it teaches
             </a>
           </div>
+          <div className="mt-3 max-w-sm">
+            <GetApp className="w-full" />
+          </div>
           <p className="mt-4 text-sm text-muted">
             {billingEnabled && <><b className="text-ink">{PRICING}</b> · </>}CBSE · ICSE · State boards · IB · IGCSE
           </p>
@@ -274,6 +278,9 @@ export default function Home({ searchParams }: PageProps<"/">) {
           <Pricing />
         </Suspense>
         <p className="mt-4 text-sm text-muted">
+          📲 Use the AmmaGPT app and pay <b className="text-ink">₹1 less every month</b>: ₹28 a month or ₹287 a year.
+        </p>
+        <p className="mt-2 text-sm text-muted">
           🎁 Got a referral code from a friend? Enter it when you sign up for 20% off. <a href="#invite" className="font-semibold text-terracotta underline-offset-2 hover:underline">How referrals work</a>
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2 text-sm">

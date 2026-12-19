@@ -6,6 +6,17 @@ export const PLANS = {
   year: { label: "1 year", price: "₹299", per: "", amount: 29900, months: 12, note: "One payment. About ₹25/month, save ₹49." },
 } as const;
 export type PlanId = keyof typeof PLANS;
+
+/** App price: ₹1 off every month (in paise) for accounts that use the Android or desktop app. */
+export const APP_OFF_PER_MONTH = 100;
+
+/** What a plan costs in paise: ₹1 a month less with the app, then any friend's percent off, in whole rupees. */
+export function priceFor(plan: PlanId, opts: { app?: boolean; percent?: number } = {}) {
+  let paise = PLANS[plan].amount - (opts.app ? APP_OFF_PER_MONTH * PLANS[plan].months : 0);
+  if (opts.percent) paise = Math.round((paise / 100) * (1 - opts.percent / 100)) * 100;
+  return paise;
+}
+export const rupees = (paise: number) => `₹${Math.round(paise / 100)}`;
 /** Every plan is now a one-time payment (no AutoPay mandate). */
 export type PrepaidPlan = PlanId;
 export const PLAN_ORDER: PlanId[] = ["monthly", "year"];

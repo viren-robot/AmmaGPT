@@ -10,18 +10,20 @@ a.b{display:inline-block;margin-top:18px;background:#c4552d;color:#fff;padding:1
     { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "referrer-policy": "no-referrer" } },
   );
 
-/** Opened by the Android app in Chrome: Google sign-in, then back to the app with a one-time code. */
+/** Opened by the Android or desktop app in the browser: Google sign-in, then back to the app with a one-time code. */
 export async function GET(req: Request) {
-  const challenge = new URL(req.url).searchParams.get("challenge");
+  const params = new URL(req.url).searchParams;
+  const challenge = params.get("challenge");
+  const desktop = params.get("platform") === "desktop";
   if (!validChallenge(challenge)) return page("<h2>Please open this from the AmmaGPT app.</h2>");
   const session = await auth();
-  if (!session?.user?.id) await signIn("google", { redirectTo: `/app-login?challenge=${challenge}` });
+  if (!session?.user?.id) await signIn("google", { redirectTo: `/app-login?challenge=${challenge}${desktop ? "&platform=desktop" : ""}` });
   const u = session!.user!;
   const code = await createHandoff({ uid: u.id!, name: u.name ?? null, email: u.email ?? null, image: u.image ?? null }, challenge);
   if (!code) return page("<h2>Sign-in isn't available right now.</h2><p>Please try again in a minute.</p>");
-  const intent = `intent://auth?code=${code}#Intent;scheme=ammagpt;package=com.ammagpt.app;end`;
+  const intent = desktop ? `ammagpt://auth?code=${code}` : `intent://auth?code=${code}#Intent;scheme=ammagpt;package=com.ammagpt.app;end`;
   return page(
-    `<h2>Signed in ✓</h2><p>Returning you to the AmmaGPT app…</p><a class="b" href="${intent}">Open AmmaGPT</a>
+    `<h2>Signed in ✓</h2><p>Returning you to the AmmaGPT app…${desktop ? " If your browser asks, choose <b>Open AmmaGPT</b>. You can then close this tab." : ""}</p><a class="b" href="${intent}">Open AmmaGPT</a>
 <script>location.replace(${JSON.stringify(intent)})</script>`,
   );
 }

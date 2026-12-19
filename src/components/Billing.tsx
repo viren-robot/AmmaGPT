@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { postJSON } from "@/lib/api";
 import type { Access } from "@/lib/billing";
-import { PLAN_ORDER, PLANS, REMIND_DAYS, type PlanId } from "@/lib/plans";
+import { PLAN_ORDER, PLANS, REMIND_DAYS, priceFor, rupees, type PlanId } from "@/lib/plans";
 import type { SessionUser } from "./LearnApp";
 import Logo from "@/components/Logo";
 
@@ -166,8 +166,9 @@ export function PlanPicker({ billing }: { billing: Billing }) {
   const [pick, setPick] = useState<PlanId>(monthlyRunning ? "monthly" : "year");
   const p = PLANS[pick];
   const discount = a.enabled ? a.discount : 0;
-  /** Price after any friend discount, as "₹79". */
-  const priceOf = (id: PlanId) => (discount ? `₹${Math.round((PLANS[id].amount / 100) * (1 - discount / 100))}` : PLANS[id].price);
+  const app = a.enabled && a.appPrice;
+  /** Price after the app price and any friend discount, as "₹79". */
+  const priceOf = (id: PlanId) => rupees(priceFor(id, { app, percent: discount }));
   return (
     <div>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -187,7 +188,7 @@ export function PlanPicker({ billing }: { billing: Billing }) {
               <span className="block text-sm font-semibold text-muted">{plan.label}</span>
               <span className="mt-1 block font-serif text-2xl font-semibold">
                 {priceOf(id)}
-                {discount > 0 && <span className="ml-1.5 text-sm font-normal text-muted line-through">{plan.price}</span>}
+                {(discount > 0 || app) && <span className="ml-1.5 text-sm font-normal text-muted line-through">{plan.price}</span>}
                 <span className="text-sm font-normal text-muted">{plan.per}</span>
               </span>
               <span className="mt-1 block text-xs text-muted">{plan.note}</span>
@@ -195,6 +196,9 @@ export function PlanPicker({ billing }: { billing: Billing }) {
           );
         })}
       </div>
+      {app && !monthlyRunning && (
+        <p className="mt-3 rounded-xl bg-leaf/10 px-3 py-2 text-sm font-semibold text-leaf">📲 App price: ₹1 less every month, because you use the AmmaGPT app</p>
+      )}
       {discount > 0 && !monthlyRunning && (
         <p className="mt-3 rounded-xl bg-leaf/10 px-3 py-2 text-sm font-semibold text-leaf">🎁 Friend&apos;s code applied: {discount}% off your first plan</p>
       )}
