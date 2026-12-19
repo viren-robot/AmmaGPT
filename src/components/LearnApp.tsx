@@ -38,15 +38,6 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number]["id"];
 
-/** Phones: the four most-used screens sit in the bottom bar; the rest open from "More". */
-const BOTTOM: Tab[] = ["learn", "practice", "notes", "me"];
-const MORE: { id: Tab; hint: string }[] = [
-  { id: "quiz", hint: "5 quick questions on any topic" },
-  { id: "cards", hint: "Revise with flip cards" },
-  { id: "mun", hint: "Speech and resolution from a guide" },
-  { id: "connectors", hint: "Apps Amma can use for you" },
-  { id: "settings", hint: "Profile, plan and invite friends" },
-];
 const tabInfo = (id: Tab) => TABS.find((t) => t.id === id)!;
 
 export default function LearnApp({ user, access }: { user: SessionUser; access: Access }) {
@@ -61,12 +52,14 @@ export default function LearnApp({ user, access }: { user: SessionUser; access: 
   });
   // Re-keying the chat starts a fresh conversation, optionally with a prompt (e.g. about a note).
   const [chat, setChat] = useState<{ key: number; id: string; prompt?: string; initial?: UIMessage[] }>(() => ({ key: 0, id: newSavedId() }));
-  const [historyOpen, setHistoryOpen] = useState(false);
-  const [moreOpen, setMoreOpen] = useState(false);
+  // Sidebar: a drawer on phones (closed by default), a column on computers that can be hidden.
+  const [drawer, setDrawer] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const [historyVersion, setHistoryVersion] = useState(0);
   const [historyErr, setHistoryErr] = useState("");
   const bumpHistory = useCallback(() => setHistoryVersion((v) => v + 1), []);
   const newChat = (prompt?: string) => setChat((c) => ({ key: c.key + 1, id: newSavedId(), prompt }));
+  const go = (t: Tab) => (setTab(t), setDrawer(false));
   const [quizSeed, setQuizSeed] = useState<Seed | null>(null);
   const [cardSeed, setCardSeed] = useState<Seed | null>(null);
   const [practiceSeed, setPracticeSeed] = useState<{ key: number; topic: string } | null>(null);
@@ -85,44 +78,97 @@ export default function LearnApp({ user, access }: { user: SessionUser; access: 
 
   const seedFrom = (n: Note): Seed => ({ key: Date.now(), topic: n.title || n.subject || "My note", source: n.body });
 
+  const acc = billing.access;
+  const planLabel = !acc.enabled ? "" : acc.state === "active" ? "Amma Plus" : acc.state === "trial" ? "Free trial" : "Trial ended";
+
+  const sidebar = (
+    <div className="flex h-full w-[264px] flex-col bg-[#f4ecdf]">
+      <div className="flex items-center gap-2 px-3 pb-2 pt-3">
+        <Link href="/" className="flex min-w-0 items-center gap-2 rounded-xl px-1 py-1 hover:bg-line/50">
+          <Logo size={30} />
+          <span className="font-serif text-lg font-semibold">AmmaGPT</span>
+        </Link>
+        <button onClick={() => (setDrawer(false), setCollapsed(true))} className="ml-auto grid h-9 w-9 place-items-center rounded-xl text-muted hover:bg-line/60 hover:text-ink" title="Close sidebar" aria-label="Close sidebar">
+          <SidebarIcon />
+        </button>
+      </div>
+      <nav className="space-y-0.5 px-2" aria-label="Sections">
+        <button onClick={() => (newChat(), go("learn"))} className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold hover:bg-line/50">
+          <PenIcon /> New chat
+        </button>
+        {TOOLS.map((id) => {
+          const t = tabInfo(id);
+          return (
+            <button
+              key={id}
+              onClick={() => go(id)}
+              aria-current={tab === id ? "page" : undefined}
+              className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm ${tab === id ? "bg-line/70 font-semibold" : "hover:bg-line/50"}`}
+            >
+              <span className="w-5 text-center">{t.icon}</span> {t.label}
+            </button>
+          );
+        })}
+      </nav>
+      <div className="mt-4 min-h-0 flex-1 overflow-y-auto px-2">
+        <p className="px-3 pb-1 text-xs font-semibold text-muted">Chats</p>
+        {historyErr && <p className="px-3 text-xs text-terracotta">{historyErr}</p>}
+        <History
+          kind="chats"
+          compact
+          activeId={tab === "learn" ? chat.id : undefined}
+          refresh={historyVersion}
+          empty="Your chats with Amma will appear here."
+          onOpen={async (id) => {
+            try {
+              const saved = await getSaved<SavedChat>("chats", id);
+              setChat((c) => ({ key: c.key + 1, id: saved.id, initial: saved.data.messages }));
+              setHistoryErr("");
+              go("learn");
+            } catch (e) {
+              setHistoryErr(e instanceof Error ? e.message : "Couldn't open that chat.");
+            }
+          }}
+          onDeleted={(id) => id === chat.id && newChat()}
+        />
+      </div>
+      <div className="border-t border-line p-2 pb-safe">
+        <UserMenu user={user} sidebar subtitle={planLabel} onSettings={() => go("settings")} />
+      </div>
+    </div>
+  );
+
   return (
-    <div className="flex h-dvh flex-col">
-      <header className="border-b border-line bg-paper/80 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center gap-2 px-3 py-3 sm:gap-3 sm:px-4">
-          <Link href="/" className="flex shrink-0 items-center gap-2">
-            <Logo size={34} />
-            <span className="hidden font-serif text-xl font-semibold md:inline">AmmaGPT</span>
-          </Link>
-          <h1 className="min-w-0 truncate font-serif text-lg font-semibold sm:hidden">{tabInfo(tab).label}</h1>
-          {/* On small phones the tabs scroll sideways so New, History and the profile menu always fit. */}
-          <nav className="no-scrollbar ml-auto hidden min-w-0 gap-1 overflow-x-auto sm:flex">
-            {TABS.map((t) => (
-              <button
-                key={t.id}
-                onClick={() => setTab(t.id)}
-                title={t.label}
-                className={`shrink-0 rounded-full px-2.5 py-1.5 text-sm font-semibold transition ${tab === t.id ? "bg-terracotta text-white" : "text-muted hover:bg-cream"}`}
-              >
-                <span className="lg:mr-1">{t.icon}</span>
-                <span className="hidden lg:inline">{t.label}</span>
-              </button>
-            ))}
-          </nav>
-          {tab === "learn" && !locked && (
-            <>
-              <button onClick={() => setHistoryOpen(true)} className="ml-auto shrink-0 rounded-full border border-line px-3 py-2 text-sm sm:ml-0" title="Past chats" aria-label="Past chats">
-                🕘<span className="hidden sm:inline"> History</span>
-              </button>
-              <button onClick={() => newChat()} className="shrink-0 rounded-full border border-line px-3 py-2 text-sm" title="New conversation" aria-label="New conversation">
-                ＋<span className="hidden sm:inline"> New</span>
-              </button>
-            </>
-          )}
-          <div className={tab === "learn" && !locked ? "" : "ml-auto sm:ml-0"}>
-            <UserMenu user={user} />
-          </div>
+    <div className="flex h-dvh">
+      {/* Computers: the sidebar is a column that can be hidden. */}
+      {!collapsed && <aside className="hidden shrink-0 border-r border-line md:block">{sidebar}</aside>}
+      {/* Phones: the same sidebar slides in over the page. */}
+      {drawer && (
+        <div className="fixed inset-0 z-40 bg-ink/30 md:hidden" onClick={() => setDrawer(false)}>
+          <aside className="h-full w-fit animate-[slideIn_.2s_ease-out] shadow-xl" onClick={(e) => e.stopPropagation()}>{sidebar}</aside>
         </div>
-      </header>
+      )}
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex h-14 shrink-0 items-center gap-1 px-2 sm:px-3">
+          <button onClick={() => setDrawer(true)} className="grid h-10 w-10 place-items-center rounded-xl text-muted hover:bg-line/50 hover:text-ink md:hidden" aria-label="Open menu">
+            <MenuIcon />
+          </button>
+          {collapsed && (
+            <button onClick={() => setCollapsed(false)} className="hidden h-10 w-10 place-items-center rounded-xl text-muted hover:bg-line/50 hover:text-ink md:grid" title="Open sidebar" aria-label="Open sidebar">
+              <SidebarIcon />
+            </button>
+          )}
+          <h1 className="min-w-0 truncate px-2 font-serif text-lg font-semibold">{tab === "learn" ? "AmmaGPT" : tabInfo(tab).label}</h1>
+          <button
+            onClick={() => (newChat(), go("learn"))}
+            className={`ml-auto h-10 w-10 place-items-center rounded-xl text-muted hover:bg-line/50 hover:text-ink ${collapsed ? "grid" : "grid md:hidden"}`}
+            title="New chat"
+            aria-label="New chat"
+          >
+            <PenIcon />
+          </button>
+        </header>
       <TrialBanner billing={billing} />
       <TrialReminder uid={user.id} name={profile.name} billing={billing} progress={progress} notesCount={notes.length} />
 
@@ -279,93 +325,32 @@ export default function LearnApp({ user, access }: { user: SessionUser; access: 
         )}
       </main>
 
-      {/* Phone bottom bar: big, labelled buttons within thumb reach. */}
-      <nav className="border-t border-line bg-paper pb-safe sm:hidden" aria-label="Sections">
-        <div className="grid grid-cols-5">
-          {BOTTOM.map((id) => {
-            const t = tabInfo(id);
-            const on = tab === id && !moreOpen;
-            return (
-              <button
-                key={id}
-                onClick={() => (setTab(id), setMoreOpen(false))}
-                aria-current={on ? "page" : undefined}
-                className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition active:scale-95 ${on ? "text-terracotta" : "text-muted"}`}
-              >
-                <span className={`rounded-full px-3 py-0.5 text-xl leading-7 ${on ? "bg-terracotta/10" : ""}`}>{t.icon}</span>
-                {t.label}
-              </button>
-            );
-          })}
-          <button
-            onClick={() => setMoreOpen((o) => !o)}
-            aria-expanded={moreOpen}
-            className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition active:scale-95 ${
-              moreOpen || MORE.some((m) => m.id === tab) ? "text-terracotta" : "text-muted"
-            }`}
-          >
-            <span className={`rounded-full px-3 py-0.5 text-xl leading-7 ${moreOpen || MORE.some((m) => m.id === tab) ? "bg-terracotta/10" : ""}`}>☰</span>
-            More
-          </button>
-        </div>
-      </nav>
-
-      {moreOpen && (
-        <div className="fixed inset-0 z-40 flex items-end bg-ink/30 sm:hidden" onClick={() => setMoreOpen(false)}>
-          <div className="w-full animate-[fadeUp_.2s_ease-out] rounded-t-3xl bg-paper p-4 pb-safe-3 shadow-xl" onClick={(e) => e.stopPropagation()}>
-            <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-line" />
-            <div className="grid grid-cols-2 gap-3">
-              {MORE.map((m) => {
-                const t = tabInfo(m.id);
-                return (
-                  <button
-                    key={m.id}
-                    onClick={() => (setTab(m.id), setMoreOpen(false))}
-                    className={`rounded-2xl border p-4 text-left transition active:scale-[0.98] ${tab === m.id ? "border-terracotta bg-terracotta/5" : "border-line bg-cream"}`}
-                  >
-                    <span className="text-2xl">{t.icon}</span>
-                    <span className="mt-1 block font-semibold">{t.label}</span>
-                    <span className="block text-xs text-muted">{m.hint}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {historyOpen && (
-        <div className="fixed inset-0 z-40 flex justify-end bg-ink/30" onClick={() => setHistoryOpen(false)}>
-          <aside className="flex h-full w-full max-w-sm flex-col bg-paper shadow-xl" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center border-b border-line p-4">
-              <h2 className="font-serif text-xl font-semibold">Past chats</h2>
-              <button onClick={() => setHistoryOpen(false)} className="ml-auto text-xl text-muted" aria-label="Close">✕</button>
-            </div>
-            {historyErr && <p className="px-4 pt-3 text-sm text-terracotta">{historyErr}</p>}
-            <div className="flex-1 overflow-y-auto">
-              <History
-                kind="chats"
-                refresh={historyVersion}
-                empty="No saved chats yet. Your conversations with Amma are saved here automatically."
-                onOpen={async (id) => {
-                  try {
-                    const saved = await getSaved<SavedChat>("chats", id);
-                    setChat((c) => ({ key: c.key + 1, id: saved.id, initial: saved.data.messages }));
-                    setHistoryErr("");
-                    setHistoryOpen(false);
-                    setTab("learn");
-                  } catch (e) {
-                    setHistoryErr(e instanceof Error ? e.message : "Couldn't open that chat.");
-                  }
-                }}
-                onDeleted={(id) => id === chat.id && newChat()}
-              />
-            </div>
-            <p className="border-t border-line p-3 text-xs text-muted">Your latest 50 chats are saved to your account and appear on every device.</p>
-          </aside>
-        </div>
-      )}
+      </div>
     </div>
+  );
+}
+
+const TOOLS: Tab[] = ["notes", "practice", "quiz", "cards", "mun", "me", "connectors"];
+
+function PenIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+    </svg>
+  );
+}
+function SidebarIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <rect x="3" y="4" width="18" height="16" rx="3" /><path d="M9 4v16" />
+    </svg>
+  );
+}
+function MenuIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+      <path d="M4 7h16M4 12h16M4 17h10" />
+    </svg>
   );
 }
 

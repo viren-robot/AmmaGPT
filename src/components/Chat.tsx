@@ -139,110 +139,134 @@ export default function Chat({
     "I'm stuck on a problem — can you guide me without giving the answer?",
   ];
 
+  const composer = (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        send(input);
+      }}
+      className="mx-auto w-full max-w-3xl"
+    >
+      <div className="flex items-end gap-2 rounded-[28px] border border-line bg-paper p-2 pl-4 shadow-[0_2px_12px_rgba(43,33,27,0.06)] focus-within:border-saffron">
+        <textarea
+          ref={box}
+          rows={1}
+          enterKeyHint="send"
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={(e) => {
+            // On phones Enter makes a new line (the send button sends); on computers Enter sends.
+            if (e.key === "Enter" && !e.shiftKey && !window.matchMedia("(pointer: coarse)").matches) {
+              e.preventDefault();
+              send(input);
+            }
+          }}
+          placeholder="Ask Amma anything"
+          aria-label="Message Amma"
+          className="max-h-[140px] min-w-0 flex-1 resize-none bg-transparent py-2 text-base outline-none placeholder:text-muted"
+        />
+        {busy ? (
+          <button type="button" onClick={stop} aria-label="Stop" title="Stop" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ink text-paper transition active:scale-95">
+            <span className="block h-3.5 w-3.5 rounded-[3px] bg-paper" />
+          </button>
+        ) : (
+          <button disabled={!input.trim()} aria-label="Send" title="Send" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-terracotta text-white transition active:scale-95 disabled:bg-line disabled:text-muted">
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
+          </button>
+        )}
+      </div>
+    </form>
+  );
+
+  // Start screen: greeting and the message box together in the middle, suggestions underneath.
+  if (messages.length === 0)
+    return (
+      <div className="flex h-full flex-col overflow-y-auto px-3 sm:px-4">
+        <div className="my-auto w-full py-8">
+          <div className="mx-auto max-w-3xl text-center">
+            <Logo size={56} className="mx-auto" />
+            <h2 className="mt-3 font-serif text-2xl font-semibold sm:text-3xl">What shall we learn today, {profile.name}?</h2>
+            <p className="mt-2 text-sm text-muted">
+              I&apos;ll explain things the {profile.style.toLowerCase()} way, at a {profile.pace.toLowerCase()} pace.
+              {notes.length > 0 && ` I can also see your ${notes.length} note${notes.length === 1 ? "" : "s"}.`}
+            </p>
+          </div>
+          <div className="mt-6">{composer}</div>
+          <div className="mx-auto mt-4 grid max-w-3xl gap-2 sm:grid-cols-2">
+            {starters.map((s) => (
+              <button key={s} onClick={() => send(s)} className="rounded-2xl border border-line bg-paper/60 px-4 py-3 text-left text-sm text-muted transition hover:bg-paper hover:text-ink active:scale-[0.98]">
+                {s}
+              </button>
+            ))}
+          </div>
+          {error && <div className="mx-auto mt-4 max-w-3xl rounded-xl bg-red-50 p-3 text-sm text-red-700">{readableError(error.message)}</div>}
+        </div>
+      </div>
+    );
+
   return (
     <div className="flex h-full flex-col">
-      <div ref={scroller} className="flex-1 overflow-y-auto px-3 py-5 sm:px-4 sm:py-6">
-        <div className="mx-auto max-w-3xl space-y-5">
-          {messages.length === 0 && (
-            <div className="py-8 text-center">
-              <Logo size={80} className="mx-auto" />
-              <h2 className="mt-3 font-serif text-2xl font-semibold sm:text-3xl">What shall we learn today, {profile.name}?</h2>
-              <p className="mt-2 text-muted">
-                I&apos;ll explain things the {profile.style.toLowerCase()} way, at a {profile.pace.toLowerCase()} pace.
-                {notes.length > 0 && ` I can also see your ${notes.length} note${notes.length === 1 ? "" : "s"}.`}
-              </p>
-              <div className="mt-6 grid gap-2 sm:grid-cols-2">
-                {starters.map((s) => (
-                  <button key={s} onClick={() => send(s)} className="rounded-2xl border border-line bg-paper p-3.5 text-left text-sm transition hover:border-saffron active:scale-[0.98]">
-                    {s}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
+      <div ref={scroller} className="flex-1 overflow-y-auto px-3 py-6 sm:px-4">
+        <div className="mx-auto max-w-3xl space-y-6">
           {messages.map((m) => {
             const text = m.parts.map((p) => (p.type === "text" ? p.text : "")).join("");
-            return (
-              <div key={m.id} className={`flex gap-2 sm:gap-3 ${m.role === "user" ? "justify-end" : ""}`}>
-                {m.role !== "user" && <Logo size={32} className="mt-1 shrink-0" />}
-                <div className={`min-w-0 max-w-[88%] sm:max-w-[85%] ${m.role === "user" ? "" : "flex-1"}`}>
-                  <div
-                    className={`rounded-2xl px-4 py-2.5 ${m.role === "user" ? "bg-terracotta text-white" : "prose-amma border border-line bg-paper"}`}
-                  >
-                    {m.parts.map((part, i) =>
-                      part.type === "dynamic-tool" ? (
-                        <p key={i} className="not-prose my-1 inline-block rounded-full bg-saffron/15 px-2.5 py-0.5 text-xs font-semibold text-muted">
-                          🔌 {part.state === "output-available" ? "Used" : part.state === "output-error" ? "Couldn't use" : "Using"} {connectorOfTool(part.toolName)?.name ?? "a connected app"}
-                        </p>
-                      ) : part.type === "text" ? (
-                        m.role === "user" ? (
-                          <p key={i} className="whitespace-pre-wrap">{part.text}</p>
-                        ) : (
-                          <ReactMarkdown key={i} remarkPlugins={[remarkGfm]}>{part.text}</ReactMarkdown>
-                        )
-                      ) : null,
-                    )}
+            if (m.role === "user")
+              return (
+                <div key={m.id} className="flex justify-end">
+                  <div className="max-w-[85%] rounded-3xl bg-[#f1e6d6] px-4 py-2.5">
+                    {m.parts.map((part, i) => (part.type === "text" ? <p key={i} className="whitespace-pre-wrap">{part.text}</p> : null))}
                   </div>
-                  {m.role === "assistant" && text && !(busy && m.id === lastId) && (
-                    <button onClick={() => copy(m.id, text)} className="mt-1 px-1 text-xs font-semibold text-muted hover:text-ink">
-                      {copied === m.id ? "Copied ✓" : "Copy"}
-                    </button>
-                  )}
-                  {m.id === lastId && !busy && (
-                    <div className="no-scrollbar -mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap">
-                      {followUps.map((f) => (
-                        <button
-                          key={f.label}
-                          onClick={() => send(f.text)}
-                          className="shrink-0 rounded-full border border-line bg-cream px-3 py-2 text-sm font-semibold transition hover:border-saffron active:scale-95"
-                        >
-                          {f.label}
-                        </button>
-                      ))}
-                    </div>
+                </div>
+              );
+            return (
+              <div key={m.id} className="group">
+                <div className="prose-amma min-w-0 leading-relaxed">
+                  {m.parts.map((part, i) =>
+                    part.type === "dynamic-tool" ? (
+                      <p key={i} className="not-prose my-1 inline-block rounded-full bg-saffron/15 px-2.5 py-0.5 text-xs font-semibold text-muted">
+                        🔌 {part.state === "output-available" ? "Used" : part.state === "output-error" ? "Couldn't use" : "Using"} {connectorOfTool(part.toolName)?.name ?? "a connected app"}
+                      </p>
+                    ) : part.type === "text" ? (
+                      <ReactMarkdown key={i} remarkPlugins={[remarkGfm]}>{part.text}</ReactMarkdown>
+                    ) : null,
                   )}
                 </div>
+                {text && !(busy && m.id === lastId) && (
+                  <div className="mt-1 flex gap-1">
+                    <button onClick={() => copy(m.id, text)} title="Copy" className="rounded-lg px-2 py-1 text-xs font-semibold text-muted hover:bg-line/60 hover:text-ink">
+                      {copied === m.id ? "✓ Copied" : "⧉ Copy"}
+                    </button>
+                  </div>
+                )}
+                {m.id === lastId && !busy && (
+                  <div className="no-scrollbar -mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap">
+                    {followUps.map((f) => (
+                      <button
+                        key={f.label}
+                        onClick={() => send(f.text)}
+                        className="shrink-0 rounded-full border border-line bg-paper px-3 py-1.5 text-sm transition hover:border-saffron active:scale-95"
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             );
           })}
-          {status === "submitted" && <div className="pl-11 text-sm text-muted">Amma is thinking…</div>}
+          {status === "submitted" && (
+            <div className="flex items-center gap-2 text-sm text-muted">
+              <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-ink" /> Amma is thinking…
+            </div>
+          )}
           {error && <div className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{readableError(error.message)}</div>}
           {saveError && <div className="text-center text-xs text-terracotta">This chat couldn&apos;t be saved to your account: {saveError}</div>}
         </div>
       </div>
-
-      <form
-        className="border-t border-line bg-cream/80 px-3 py-2.5 backdrop-blur sm:px-4 sm:py-3"
-        onSubmit={(e) => {
-          e.preventDefault();
-          send(input);
-        }}
-      >
-        <div className="mx-auto flex max-w-3xl items-end gap-2">
-          <textarea
-            ref={box}
-            rows={1}
-            enterKeyHint="send"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => {
-              // On phones Enter makes a new line (the Send button sends); on computers Enter sends.
-              if (e.key === "Enter" && !e.shiftKey && !window.matchMedia("(pointer: coarse)").matches) {
-                e.preventDefault();
-                send(input);
-              }
-            }}
-            placeholder="Ask Amma anything…"
-            className="min-w-0 flex-1 resize-none rounded-2xl border border-line bg-paper px-4 py-3 text-base outline-none focus:border-saffron"
-          />
-          {busy ? (
-            <button type="button" onClick={stop} className="h-12 rounded-2xl border border-line px-5 font-semibold">Stop</button>
-          ) : (
-            <button disabled={!input.trim()} aria-label="Send" className="h-12 rounded-2xl bg-terracotta px-5 font-semibold text-white transition active:scale-95 disabled:opacity-40">Send</button>
-          )}
-        </div>
-      </form>
+      <div className="px-3 pb-2 pt-1 sm:px-4">
+        {composer}
+        <p className="mt-1.5 text-center text-[11px] text-muted">Amma can make mistakes. Check important facts with your teacher or textbook.</p>
+      </div>
     </div>
   );
 }

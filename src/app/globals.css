@@ -65,3 +65,4 @@ body {
 @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 /* iPhones zoom into form fields with text under 16px; keep fields at 16px on phones. */
 @media (max-width: 639px) { input, textarea, select { font-size: 16px !important; } }
+@keyframes slideIn { from { transform: translateX(-100%); } to { transform: none; } }
