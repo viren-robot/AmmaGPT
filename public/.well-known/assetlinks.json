@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.ammagpt.app",
+      "sha256_cert_fingerprints": ["BA:22:37:6B:85:E0:E0:EF:AA:D8:BF:D9:04:AF:D5:10:26:FD:A3:0E:73:BE:86:FA:F0:69:1A:A5:59:E8:68:93"]
+    }
+  }
+]
