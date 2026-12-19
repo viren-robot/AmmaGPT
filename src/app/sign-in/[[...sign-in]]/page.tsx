@@ -10,6 +10,7 @@ import Link from "next/link";
 const ERRORS: Record<string, string> = {
   AccessDenied: "Google sign-in was cancelled or not allowed.",
   Configuration: "Sign-in isn't configured correctly yet. Please try again later.",
+  AppSignIn: "That sign-in link from the app expired. Please tap Continue with Google again.",
 };
 
 async function SignInCard({ searchParams }: { searchParams: PageProps<"/sign-in/[[...sign-in]]">["searchParams"] }) {
