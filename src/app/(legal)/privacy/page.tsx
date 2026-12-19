@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Privacy policy · AmmaGPT" };
 
 export default function Privacy() {
   return (
-    <LegalPage title="Privacy policy" updated="19 December 2026">
+    <LegalPage title="Privacy policy" updated="16 December 2026">
       <p>
         {OPERATOR_NAME} runs AmmaGPT. We collect as little as we can, and we never sell your data or use it for advertising. This page explains
         exactly what happens to your information.
@@ -15,7 +15,6 @@ export default function Privacy() {
       <h2>What we collect, and where it lives</h2>
       <ul>
         <li><b>Your Google account:</b> when you sign in, Google tells us your name, email address and profile photo. These are kept in a secure sign-in cookie in your browser. We use them to show your account and keep your work separate from others on the same device.</li>
-        <li><b>Email sign-in:</b> if you sign in with email instead, we use your email address to send you a one-time 6-digit code and to identify your account. The code works for 10 minutes and can only be used once.</li>
         <li><b>Your profile and progress:</b> the details you fill in (name, grade, school, board, city, subjects, interests, goals) and your topics and quiz history are saved to your account in our database, so they follow you to any device you sign in on. A copy is kept in your browser.</li>
         <li><b>Your chats and MUN drafts:</b> your conversations with Amma (your latest 50) and your MUN speeches and resolutions (your latest 20) are saved to your account in our database so you can reopen them on any device. Only you can see them. You can delete any of them, or erase everything in Settings.</li>
         <li><b>Your notes:</b> notes you write are saved to your account in our database, so you can open them on any device you sign in on. A copy is also kept in your browser so they work offline. Only you can see them. Deleting a note, or erasing everything in Settings, deletes it from our database too.</li>
@@ -30,7 +29,6 @@ export default function Privacy() {
       <p>Only the services needed to run AmmaGPT, each for one purpose:</p>
       <ul>
         <li><b>Google</b>: sign-in.</li>
-        <li><b>Resend</b>: sends the sign-in code emails.</li>
         <li><b>Anthropic</b>: the AI that writes Amma&apos;s answers. It receives your question with your profile and notes to tailor the answer. Under Anthropic&apos;s commercial terms, this data is not used to train its models.</li>
         <li><b>Razorpay</b>: payments. Razorpay collects your payment details directly; we never see your card, UPI or bank details.</li>
         <li><b>Vercel</b>: hosting, and our Redis database (for your account data and subscription records), provided through Vercel&apos;s marketplace.</li>

@@ -4,8 +4,6 @@ import { Suspense } from "react";
 import { signInWithGoogle } from "@/app/actions";
 import { auth } from "@/auth";
 import AuthShell from "@/components/AuthShell";
-import EmailSignIn from "@/components/EmailSignIn";
-import { emailLoginEnabled } from "@/lib/email-login";
 import { authEnabled } from "@/lib/auth-config";
 import Link from "next/link";
 
@@ -19,7 +17,6 @@ async function SignInCard({ searchParams }: { searchParams: PageProps<"/sign-in/
   await connection(); // per-request: reading the session cookie
   if ((await auth())?.user) redirect("/learn");
   const { callbackUrl, error } = await searchParams;
-  const next = typeof callbackUrl === "string" ? callbackUrl : "/learn";
   const message = typeof error === "string" ? (ERRORS[error] ?? "Something went wrong signing in. Please try again.") : null;
 
   return (
@@ -28,22 +25,13 @@ async function SignInCard({ searchParams }: { searchParams: PageProps<"/sign-in/
       <p className="mt-2 text-muted">Sign in to start learning, or to pick up where you left off.</p>
       {message && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{message}</p>}
       <form action={signInWithGoogle} className="mt-6">
-        <input type="hidden" name="callbackUrl" value={next} />
+        <input type="hidden" name="callbackUrl" value={typeof callbackUrl === "string" ? callbackUrl : "/learn"} />
         <button className="flex w-full items-center justify-center gap-3 rounded-xl border border-line bg-white px-4 py-3 font-semibold transition hover:border-saffron hover:shadow-sm">
           <GoogleLogo />
           Continue with Google
         </button>
       </form>
-      {emailLoginEnabled && (
-        <>
-          <div className="my-4 flex items-center gap-3 text-xs text-muted">
-            <span className="h-px flex-1 bg-line" />or<span className="h-px flex-1 bg-line" />
-          </div>
-          <EmailSignIn callbackUrl={next} />
-        </>
-      )}
-      <p className="mt-6 text-xs text-muted">
-        New here? Signing in creates your free account. With Google we only use your name, email and photo; with email, just your email address. By continuing you agree to our{" "}
+      <p className="mt-6 text-xs text-muted">New here? Signing in with Google creates your free account. We only use your name, email and photo. By continuing you agree to our{" "}
         <Link href="/terms" className="underline">Terms</Link> and <Link href="/privacy" className="underline">Privacy policy</Link>.
       </p>
     </div>
