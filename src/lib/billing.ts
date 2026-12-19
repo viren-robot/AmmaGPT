@@ -351,7 +351,7 @@ function combineByEmail(rows: AdminUser[]): AdminUser[] {
   return [...groups.values()].map((g) => {
     if (g.length === 1) return g[0];
     const paidMost = g.reduce((a, b) => ((b.state === "active" ? (b.paidUntil ?? 0) : 0) > (a.state === "active" ? (a.paidUntil ?? 0) : 0) ? b : a));
-    const main = g.find((r) => r.uid.startsWith("g-")) ?? (paidMost.state === "active" ? paidMost : g[0]);
+    const main = g.find((r) => r.uid.startsWith("g-") || r.uid.startsWith("e-")) ?? (paidMost.state === "active" ? paidMost : g[0]);
     const trialEndsAt = Math.min(...g.map((r) => r.trialEndsAt));
     const active = paidMost.state === "active";
     return {

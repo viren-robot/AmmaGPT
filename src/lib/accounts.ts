@@ -62,14 +62,14 @@ async function mergeProfile(oldId: string, uid: string) {
 
 /** Merges data from this person's older random ids into their permanent account. Safe to call on every visit. */
 export async function mergeOldAccounts(uid: string, email?: string | null) {
-  if (!redisEnabled || !email || !uid.startsWith("g-")) return;
+  if (!redisEnabled || !email || !(uid.startsWith("g-") || uid.startsWith("e-"))) return;
   const flag = `merged:${uid}`;
   if (await store.get(flag)) return;
   const wanted = email.toLowerCase();
   const ids = await store.smembers(USERS);
   const old: string[] = [];
   for (const id of ids) {
-    if (id === uid || id.startsWith("g-")) continue;
+    if (id === uid || id.startsWith("g-") || id.startsWith("e-")) continue;
     const e = (await store.hgetall(`billing:${id}`))?.email;
     if (e && String(e).toLowerCase() === wanted) old.push(id);
   }

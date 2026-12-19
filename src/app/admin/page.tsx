@@ -211,7 +211,7 @@ async function Admin({ searchParams }: { searchParams: PageProps<"/admin">["sear
                 <td className="p-3">
                   <div className="font-semibold">{x.email ?? "(email not recorded yet)"}</div>
                   <div className="text-xs text-muted">
-                    {x.uid.startsWith("g-") ? "Google account" : `${x.uid.slice(0, 8)}…`}
+                    {x.uid.startsWith("g-") ? "Google account" : x.uid.startsWith("e-") ? "Email sign-in" : `${x.uid.slice(0, 8)}…`}
                     {x.records > 1 && ` · ${x.records} old sign-ins combined`}
                   </div>
                 </td>
