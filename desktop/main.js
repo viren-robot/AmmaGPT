@@ -4,6 +4,28 @@
 const { app, BrowserWindow, shell, Menu } = require("electron");
 const crypto = require("node:crypto");
 const path = require("node:path");
+const fs = require("node:fs");
+
+/**
+ * Windows: the app is a single portable .exe with no installer, so it adds itself to the Start menu (so Windows
+ * search finds "AmmaGPT") and the Desktop, with the AmmaGPT icon. Kept up to date if the .exe is moved.
+ */
+function addWindowsShortcuts() {
+  const exe = process.env.PORTABLE_EXECUTABLE_FILE;
+  if (process.platform !== "win32" || !exe) return;
+  try {
+    // The icon must be a real file outside the app package for Windows to show it.
+    const icon = path.join(app.getPath("userData"), "AmmaGPT.ico");
+    fs.copyFileSync(path.join(__dirname, "build", "icon.ico"), icon);
+    const link = { target: exe, icon, iconIndex: 0, description: "AmmaGPT: a home tutor for your child", appUserModelId: "com.ammagpt.desktop" };
+    const startMenu = path.join(app.getPath("appData"), "Microsoft", "Windows", "Start Menu", "Programs", "AmmaGPT.lnk");
+    shell.writeShortcutLink(startMenu, fs.existsSync(startMenu) ? "replace" : "create", link);
+    const desktop = path.join(app.getPath("desktop"), "AmmaGPT.lnk");
+    shell.writeShortcutLink(desktop, fs.existsSync(desktop) ? "replace" : "create", link);
+  } catch (e) {
+    console.error("shortcuts:", e);
+  }
+}
 
 const HOME = "https://ammagpt.com";
 const START = HOME + "/learn";
@@ -136,7 +158,10 @@ app.on("open-url", (e, url) => {
   handleProtocolUrl(url);
 });
 
+if (process.platform === "win32") app.setAppUserModelId("com.ammagpt.desktop");
+
 app.whenReady().then(() => {
+  addWindowsShortcuts();
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([
       {
