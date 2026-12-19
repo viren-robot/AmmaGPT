@@ -12,7 +12,9 @@ import { redisEnabled, store } from "./redis";
  *   connstate:<state>        JSON {uid, id, origin}, 15 minutes: finds the learner and connector on the way back
  */
 /** Connectors that can actually be used here (a pre-registered app needs its keys set). */
-const isReady = (c: Connector) => !c.preRegistered || Boolean(process.env[c.preRegistered.idEnv] && process.env[c.preRegistered.secretEnv]);
+const isReady = (c: Connector) =>
+  (!c.switchEnv || process.env[c.switchEnv] === "1") &&
+  (!c.preRegistered || Boolean(process.env[c.preRegistered.idEnv] && process.env[c.preRegistered.secretEnv]));
 const READY = CONNECTORS.filter(isReady);
 export const connectorsEnabled = redisEnabled && READY.length > 0;
 
