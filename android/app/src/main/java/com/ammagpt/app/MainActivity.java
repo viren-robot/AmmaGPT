@@ -21,9 +21,22 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.browser.customtabs.CustomTabsIntent;
+import androidx.credentials.Credential;
+import androidx.credentials.CredentialManager;
+import androidx.credentials.CredentialManagerCallback;
+import androidx.credentials.CustomCredential;
+import androidx.credentials.GetCredentialRequest;
+import androidx.credentials.GetCredentialResponse;
+import androidx.credentials.exceptions.GetCredentialCancellationException;
+import androidx.credentials.exceptions.GetCredentialException;
+
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
 
 
 import java.net.URISyntaxException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 
@@ -32,6 +45,8 @@ public class MainActivity extends Activity {
     private static final String HOME = "https://ammagpt.com";
     private static final String START = HOME + "/learn";
     private static final int FILE_REQUEST = 41;
+    /** AmmaGPT's Google web client: the ID token is issued for it, and the server checks that. */
+    private static final String WEB_CLIENT_ID = "626630858418-f3skat8ah6l1oerf8v22mlt13nj1um2s.apps.googleusercontent.com";
 
     private WebView web;
     private TextView offline;
@@ -114,8 +129,38 @@ public class MainActivity extends Activity {
         return "ammagpt.com".equals(host) || "www.ammagpt.com".equals(host);
     }
 
-    /** Google doesn't allow its sign-in page inside apps' WebViews, so sign in with Google in Chrome. */
+    /**
+     * Google doesn't allow its sign-in page inside apps' WebViews. Sign in with Google's own account picker
+     * (Android Credential Manager) and hand the ID token to ammagpt.com; if that isn't available, use Chrome.
+     */
     private void startGoogleSignIn() {
+        GetCredentialRequest request = new GetCredentialRequest.Builder()
+                .addCredentialOption(new GetSignInWithGoogleOption.Builder(WEB_CLIENT_ID).build())
+                .build();
+        CredentialManager.create(this).getCredentialAsync(this, request, null, getMainExecutor(),
+                new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                    @Override
+                    public void onResult(GetCredentialResponse result) {
+                        Credential c = result.getCredential();
+                        if (c instanceof CustomCredential && GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(c.getType())) {
+                            String idToken = GoogleIdTokenCredential.createFrom(c.getData()).getIdToken();
+                            String body = "id_token=" + URLEncoder.encode(idToken, StandardCharsets.UTF_8);
+                            web.postUrl(HOME + "/api/app-session", body.getBytes(StandardCharsets.UTF_8));
+                        } else {
+                            startChromeSignIn();
+                        }
+                    }
+
+                    @Override
+                    public void onError(GetCredentialException e) {
+                        if (e instanceof GetCredentialCancellationException) return; // the learner closed the picker
+                        startChromeSignIn();
+                    }
+                });
+    }
+
+    /** Fallback: Google sign-in in Chrome, then back to the app with a one-time code. */
+    private void startChromeSignIn() {
         byte[] raw = new byte[32];
         new SecureRandom().nextBytes(raw);
         String verifier = b64(raw);
