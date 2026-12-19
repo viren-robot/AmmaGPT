@@ -21,6 +21,7 @@ import type { Access } from "@/lib/billing";
 import type { Note } from "@/lib/profile";
 import { useLearner } from "@/lib/store";
 import UserMenu from "./UserMenu";
+import GetApp from "./GetApp";
 import Logo from "@/components/Logo";
 
 export type SessionUser = { id: string; name: string; email: string | null; image: string | null; isAdmin?: boolean };
@@ -150,6 +151,7 @@ export default function LearnApp({ user, access }: { user: SessionUser; access: 
         />
       </div>
       <div className="border-t border-line p-2 pb-safe">
+        <GetApp />
         <UserMenu user={user} sidebar subtitle={planLabel} onSettings={() => go("settings")} />
       </div>
     </div>
