@@ -66,3 +66,5 @@ body {
 /* iPhones zoom into form fields with text under 16px; keep fields at 16px on phones. */
 @media (max-width: 639px) { input, textarea, select { font-size: 16px !important; } }
 @keyframes slideIn { from { transform: translateX(-100%); } to { transform: none; } }
+.pb-safe-2 { padding-bottom: calc(0.5rem + env(safe-area-inset-bottom)); }
+.pt-safe { padding-top: env(safe-area-inset-top); }

@@ -51,12 +51,12 @@ export default function History({
       <ul className="space-y-0.5">
         {items.map((it) => (
           <li key={it.id} className={`group flex items-center rounded-xl ${it.id === activeId ? "bg-line/70" : "hover:bg-line/50"}`}>
-            <button onClick={() => onOpen(it.id)} title={it.title} className="min-w-0 flex-1 truncate px-3 py-2 text-left text-sm">
+            <button onClick={() => onOpen(it.id)} title={it.title} className="min-w-0 flex-1 truncate px-3 py-3 text-left text-base md:py-2 md:text-sm">
               {it.title}
             </button>
             <button
               onClick={() => remove(it)}
-              className="mr-1 rounded-lg px-1.5 py-1 text-xs text-muted opacity-100 hover:text-terracotta md:opacity-0 md:group-hover:opacity-100"
+              className="mr-1 rounded-lg px-2.5 py-2 text-sm text-muted md:px-1.5 md:py-1 md:text-xs opacity-100 hover:text-terracotta md:opacity-0 md:group-hover:opacity-100"
               aria-label={`Delete ${it.title}`}
             >
               🗑

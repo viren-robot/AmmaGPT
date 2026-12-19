@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Paywall, TrialBanner, useBilling } from "@/components/Billing";
 import Chat, { type SavedChat } from "@/components/Chat";
 import History from "@/components/History";
@@ -60,6 +60,23 @@ export default function LearnApp({ user, access }: { user: SessionUser; access: 
   const bumpHistory = useCallback(() => setHistoryVersion((v) => v + 1), []);
   const newChat = (prompt?: string) => setChat((c) => ({ key: c.key + 1, id: newSavedId(), prompt }));
   const go = (t: Tab) => (setTab(t), setDrawer(false));
+  // Phones: swipe right from the left edge opens the menu; swipe left closes it.
+  const touch = useRef<{ x: number; y: number; edge: boolean } | null>(null);
+  const onTouchStart = (e: React.TouchEvent) => {
+    const t = e.touches[0];
+    touch.current = { x: t.clientX, y: t.clientY, edge: t.clientX < 28 };
+  };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const s0 = touch.current;
+    touch.current = null;
+    if (!s0) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - s0.x;
+    const dy = Math.abs(t.clientY - s0.y);
+    if (dy > 60) return;
+    if (!drawer && s0.edge && dx > 60) setDrawer(true);
+    else if (drawer && dx < -60) setDrawer(false);
+  };
   const [quizSeed, setQuizSeed] = useState<Seed | null>(null);
   const [cardSeed, setCardSeed] = useState<Seed | null>(null);
   const [practiceSeed, setPracticeSeed] = useState<{ key: number; topic: string } | null>(null);
@@ -82,8 +99,8 @@ export default function LearnApp({ user, access }: { user: SessionUser; access: 
   const planLabel = !acc.enabled ? "" : acc.state === "active" ? "Amma Plus" : acc.state === "trial" ? "Free trial" : "Trial ended";
 
   const sidebar = (
-    <div className="flex h-full w-[264px] flex-col bg-[#f4ecdf]">
-      <div className="flex items-center gap-2 px-3 pb-2 pt-3">
+    <div className="flex h-full w-[min(300px,85vw)] flex-col bg-[#f4ecdf] md:w-[264px]">
+      <div className="pt-safe"><div className="flex items-center gap-2 px-3 pb-2 pt-3">
         <Link href="/" className="flex min-w-0 items-center gap-2 rounded-xl px-1 py-1 hover:bg-line/50">
           <Logo size={30} />
           <span className="font-serif text-lg font-semibold">AmmaGPT</span>
@@ -91,9 +108,9 @@ export default function LearnApp({ user, access }: { user: SessionUser; access: 
         <button onClick={() => (setDrawer(false), setCollapsed(true))} className="ml-auto grid h-9 w-9 place-items-center rounded-xl text-muted hover:bg-line/60 hover:text-ink" title="Close sidebar" aria-label="Close sidebar">
           <SidebarIcon />
         </button>
-      </div>
+      </div></div>
       <nav className="space-y-0.5 px-2" aria-label="Sections">
-        <button onClick={() => (newChat(), go("learn"))} className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-semibold hover:bg-line/50">
+        <button onClick={() => (newChat(), go("learn"))} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-base font-semibold hover:bg-line/50 md:py-2 md:text-sm">
           <PenIcon /> New chat
         </button>
         {TOOLS.map((id) => {
@@ -103,7 +120,7 @@ export default function LearnApp({ user, access }: { user: SessionUser; access: 
               key={id}
               onClick={() => go(id)}
               aria-current={tab === id ? "page" : undefined}
-              className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm ${tab === id ? "bg-line/70 font-semibold" : "hover:bg-line/50"}`}
+              className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-base md:py-2 md:text-sm ${tab === id ? "bg-line/70 font-semibold" : "hover:bg-line/50"}`}
             >
               <span className="w-5 text-center">{t.icon}</span> {t.label}
             </button>
@@ -139,7 +156,7 @@ export default function LearnApp({ user, access }: { user: SessionUser; access: 
   );
 
   return (
-    <div className="flex h-dvh">
+    <div className="flex h-dvh" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       {/* Computers: the sidebar is a column that can be hidden. */}
       {!collapsed && <aside className="hidden shrink-0 border-r border-line md:block">{sidebar}</aside>}
       {/* Phones: the same sidebar slides in over the page. */}
@@ -150,7 +167,7 @@ export default function LearnApp({ user, access }: { user: SessionUser; access: 
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-14 shrink-0 items-center gap-1 px-2 sm:px-3">
+        <header className="pt-safe flex shrink-0 items-center gap-1 px-2 sm:px-3"><div className="flex h-14 w-full items-center gap-1">
           <button onClick={() => setDrawer(true)} className="grid h-10 w-10 place-items-center rounded-xl text-muted hover:bg-line/50 hover:text-ink md:hidden" aria-label="Open menu">
             <MenuIcon />
           </button>
@@ -168,7 +185,7 @@ export default function LearnApp({ user, access }: { user: SessionUser; access: 
           >
             <PenIcon />
           </button>
-        </header>
+        </div></header>
       <TrialBanner billing={billing} />
       <TrialReminder uid={user.id} name={profile.name} billing={billing} progress={progress} notesCount={notes.length} />
 

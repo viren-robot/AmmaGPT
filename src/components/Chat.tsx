@@ -1,7 +1,7 @@
 "use client";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import type { Note, Profile, Progress } from "@/lib/profile";
@@ -10,6 +10,19 @@ import { connectorOfTool } from "@/lib/connectors";
 import { putSaved } from "@/lib/saved-client";
 
 export type SavedChat = { messages: UIMessage[] };
+
+/** True on phone-sized screens (below Tailwind's md breakpoint). */
+function useIsPhone() {
+  return useSyncExternalStore(
+    (cb) => {
+      const q = window.matchMedia("(max-width: 767px)");
+      q.addEventListener("change", cb);
+      return () => q.removeEventListener("change", cb);
+    },
+    () => window.matchMedia("(max-width: 767px)").matches,
+    () => false,
+  );
+}
 
 /** Keeps a saved chat small: text only, the latest 100 messages, under ~250 KB. */
 function forSaving(messages: UIMessage[]): UIMessage[] {
@@ -58,6 +71,7 @@ export default function Chat({
   initialPrompt?: string;
   onTopic: (t: string) => void;
 }) {
+  const phone = useIsPhone();
   const transport = useMemo(() => new DefaultChatTransport({ api: "/api/chat" }), []);
   const { messages, sendMessage, status, error, stop } = useChat({ id: chatId, messages: initialMessages, transport });
   const [saveError, setSaveError] = useState("");
@@ -166,11 +180,11 @@ export default function Chat({
           className="max-h-[140px] min-w-0 flex-1 resize-none bg-transparent py-2 text-base outline-none placeholder:text-muted"
         />
         {busy ? (
-          <button type="button" onClick={stop} aria-label="Stop" title="Stop" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ink text-paper transition active:scale-95">
+          <button type="button" onClick={stop} aria-label="Stop" title="Stop" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-ink text-paper transition active:scale-95">
             <span className="block h-3.5 w-3.5 rounded-[3px] bg-paper" />
           </button>
         ) : (
-          <button disabled={!input.trim()} aria-label="Send" title="Send" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-terracotta text-white transition active:scale-95 disabled:bg-line disabled:text-muted">
+          <button disabled={!input.trim()} aria-label="Send" title="Send" className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-terracotta text-white transition active:scale-95 disabled:bg-line disabled:text-muted">
             <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
           </button>
         )}
@@ -178,21 +192,48 @@ export default function Chat({
     </form>
   );
 
-  // Start screen: greeting and the message box together in the middle, suggestions underneath.
+  const disclaimer = <p className="mt-1.5 text-center text-[11px] text-muted">Amma can make mistakes. Check important facts with your teacher or textbook.</p>;
+  const greeting = (
+    <div className="mx-auto max-w-3xl px-2 text-center">
+      <Logo size={phone ? 64 : 56} className="mx-auto" />
+      <h2 className="mt-3 font-serif text-2xl font-semibold sm:text-3xl">What shall we learn today, {profile.name}?</h2>
+      <p className="mt-2 text-sm text-muted">
+        I&apos;ll explain things the {profile.style.toLowerCase()} way, at a {profile.pace.toLowerCase()} pace.
+        {notes.length > 0 && ` I can also see your ${notes.length} note${notes.length === 1 ? "" : "s"}.`}
+      </p>
+    </div>
+  );
+
+  // Phones: greeting in the middle, suggestions as a swipeable row and the message box at the bottom, in thumb reach.
+  if (messages.length === 0 && phone)
+    return (
+      <div className="flex h-full flex-col">
+        <div className="flex flex-1 flex-col justify-center overflow-y-auto px-3 py-6">
+          {greeting}
+          {error && <div className="mx-auto mt-4 max-w-3xl rounded-xl bg-red-50 p-3 text-sm text-red-700">{readableError(error.message)}</div>}
+        </div>
+        <div className="no-scrollbar flex gap-2 overflow-x-auto px-3 pb-2">
+          {starters.map((s) => (
+            <button key={s} onClick={() => send(s)} className="w-56 shrink-0 rounded-2xl border border-line bg-paper px-4 py-3 text-left text-sm leading-snug active:scale-[0.98]">
+              {s}
+            </button>
+          ))}
+        </div>
+        <div className="px-3 pb-safe-2">
+          {composer}
+          {disclaimer}
+        </div>
+      </div>
+    );
+
+  // Computers: greeting and the message box together in the middle, suggestions underneath.
   if (messages.length === 0)
     return (
-      <div className="flex h-full flex-col overflow-y-auto px-3 sm:px-4">
+      <div className="flex h-full flex-col overflow-y-auto px-4">
         <div className="my-auto w-full py-8">
-          <div className="mx-auto max-w-3xl text-center">
-            <Logo size={56} className="mx-auto" />
-            <h2 className="mt-3 font-serif text-2xl font-semibold sm:text-3xl">What shall we learn today, {profile.name}?</h2>
-            <p className="mt-2 text-sm text-muted">
-              I&apos;ll explain things the {profile.style.toLowerCase()} way, at a {profile.pace.toLowerCase()} pace.
-              {notes.length > 0 && ` I can also see your ${notes.length} note${notes.length === 1 ? "" : "s"}.`}
-            </p>
-          </div>
+          {greeting}
           <div className="mt-6">{composer}</div>
-          <div className="mx-auto mt-4 grid max-w-3xl gap-2 sm:grid-cols-2">
+          <div className="mx-auto mt-4 grid max-w-3xl grid-cols-2 gap-2">
             {starters.map((s) => (
               <button key={s} onClick={() => send(s)} className="rounded-2xl border border-line bg-paper/60 px-4 py-3 text-left text-sm text-muted transition hover:bg-paper hover:text-ink active:scale-[0.98]">
                 {s}
@@ -263,9 +304,9 @@ export default function Chat({
           {saveError && <div className="text-center text-xs text-terracotta">This chat couldn&apos;t be saved to your account: {saveError}</div>}
         </div>
       </div>
-      <div className="px-3 pb-2 pt-1 sm:px-4">
+      <div className="px-3 pb-safe-2 pt-1 sm:px-4">
         {composer}
-        <p className="mt-1.5 text-center text-[11px] text-muted">Amma can make mistakes. Check important facts with your teacher or textbook.</p>
+        {disclaimer}
       </div>
     </div>
   );
